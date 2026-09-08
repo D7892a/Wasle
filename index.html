@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1557ff">
+<title>وصلني بطريقك</title>
+
+<!-- إعدادات تطبيق الهاتف والـ PWA المدمج بالكامل بدون ملفات إضافية -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وصلني بطريقك">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+
+<!-- توليد المانفيست تلقائياً من داخل الصفحة -->
+<script>
+  const manifestData = {
+    name: "وصلني بطريقك",
+    short_name: "وصلني بطريقك",
+    description: "تطبيق التاكسي وطلب الرحلات الفوري",
+    start_url: window.location.href,
+    display: "standalone",
+    background_color: "#070b14",
+    theme_color: "#1557ff",
+    orientation: "portrait",
+    icons: [
+      { src: "logo.png", sizes: "192x192", type: "image/png" },
+      { src: "logo.png", sizes: "512x512", type: "image/png" }
+    ]
+  };
+  const stringManifest = JSON.stringify(manifestData);
+  const blobManifest = new Blob([stringManifest], { type: 'application/json' });
+  const manifestURL = URL.createObjectURL(blobManifest);
+  const linkTag = document.createElement('link');
+  linkTag.rel = 'manifest';
+  linkTag.href = manifestURL;
+  document.head.appendChild(linkTag);
+</script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+:root{
+  --primary:#1557ff;
+  --primary2:#0038c9;
+  --accent:#ff7100;
+  --dark:#070b14;
+  --dark2:#0e1726;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#e5eaf2;
+  --bg:#f8fafc;
+  --white:#fff;
+  --success:#10b981;
+  --danger:#ef4444;
+  --warning:#f59e0b;
+  --shadow:0 18px 45px rgba(15,23,42,.08);
+  --gradient:linear-gradient(135deg,#1557ff,#0038c9);
+}
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:'Cairo',-apple-system,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+}
+
+button,input,textarea,select{ font-family:inherit; }
+button{ border:0; cursor:pointer; }
+input,textarea,select{ outline:none; }
+
+/* =========================
+   AUTH (Glassmorphism)
+========================= */
+.auth-overlay{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(21,87,255,.32), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(255,113,0,.22), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(16,185,129,.12), transparent 50%),
+    #070b14;
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+}
+
+.auth-card{
+  width:100%;
+  max-width:420px;
+  max-height:94vh;
+  overflow-y:auto;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.14);
+  border-radius:32px;
+  padding:28px 22px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.18);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  color:#fff;
+  animation:cardSlideIn .45s cubic-bezier(.34,1.3,.5,1);
+}
+
+@keyframes cardSlideIn {
+  from{ opacity:0; transform:translateY(28px) scale(0.96); }
+  to{ opacity:1; transform:none; }
+}
+
+.auth-logo{
+  width:78px;
+  height:78px;
+  border-radius:24px;
+  margin:0 auto 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.18);
+  box-shadow:0 12px 30px rgba(21,87,255,.4);
+  overflow:hidden;
+}
+.auth-logo img{ width:100%; height:100%; object-fit:cover; }
+
+.auth-title{ text-align:center; font-size:23px; font-weight:900; letter-spacing:-0.4px; }
+.auth-subtitle{ text-align:center; color:#94a3b8; font-size:12px; margin-top:4px; font-weight:600; }
+
+.auth-tabs{
+  display:flex;
+  gap:4px;
+  padding:4px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.09);
+  border-radius:18px;
+  margin:20px 0 18px;
+}
+
+.auth-tab{
+  flex:1;
+  padding:11px;
+  border-radius:14px;
+  background:transparent;
+  color:#94a3b8;
+  font-size:13px;
+  font-weight:800;
+  transition:all .25s ease;
+}
+
+.auth-tab.active{
+  background:var(--gradient);
+  color:#fff;
+  box-shadow:0 6px 18px rgba(21,87,255,.35);
+}
+
+.auth-form{ display:none; flex-direction:column; gap:13px; }
+.auth-form.active{ display:flex; }
+
+.field{ position:relative; }
+.field label{
+  display:block;
+  font-size:11.5px;
+  font-weight:800;
+  margin-bottom:6px;
+  color:#cbd5e1;
+}
+
+.field input{
+  width:100%;
+  padding:14px 42px 14px 42px;
+  border:1.5px solid rgba(255,255,255,0.12);
+  border-radius:16px;
+  background:rgba(255,255,255,0.07);
+  color:#fff;
+  font-size:14px;
+  font-weight:700;
+  transition:border-color .2s, box-shadow .2s;
+}
+
+.field input::placeholder{ color:#64748b; font-weight:600; }
+.field input:focus{
+  border-color:#38bdf8;
+  box-shadow:0 0 0 4px rgba(56,189,248,.18);
+  background:rgba(255,255,255,0.1);
+}
+
+.field-icon{ position:absolute; right:14px; top:38px; font-size:15px; opacity:0.75; }
+.eye{ position:absolute; left:13px; top:37px; background:none; font-size:17px; color:#94a3b8; }
+
+.auth-submit{
+  margin-top:6px;
+  padding:15px;
+  border-radius:16px;
+  color:#fff;
+  background:linear-gradient(135deg,#1557ff 0%,#002ca8 100%);
+  font-size:15px;
+  font-weight:900;
+  box-shadow:0 12px 28px rgba(21,87,255,.35);
+  transition:transform .2s;
+}
+.auth-submit:active{ transform:scale(0.97); }
+
+.auth-note{
+  margin-top:14px;
+  padding:11px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:14px;
+  color:#94a3b8;
+  text-align:center;
+  font-size:11px;
+  line-height:1.6;
+}
+
+/* =========================
+   APP CORE
+========================= */
+.app{ width:100%; height:100%; display:none; position:relative; background:var(--bg); }
+.app.active{ display:block; }
+
+.pages{ position:absolute; inset:0; bottom:78px; overflow:hidden; }
+.page{ position:absolute; inset:0; overflow-y:auto; padding:18px 16px 30px; display:none; }
+.page.active{ display:block; }
+
+.page-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.page-title{ font-size:24px; font-weight:950; }
+.page-subtitle{ color:var(--muted); font-size:12px; margin-top:3px; }
+
+.profile-mini{
+  width:44px;
+  height:44px;
+  border-radius:15px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#e9efff;
+  color:var(--primary);
+  font-weight:950;
+  font-size:17px;
+}
+
+/* الرئيسية */
+.welcome-card{
+  position:relative;
+  overflow:hidden;
+  border-radius:27px;
+  padding:22px;
+  color:white;
+  background:
+    radial-gradient(circle at 90% 20%,rgba(255,255,255,.20),transparent 30%),
+    linear-gradient(135deg,#1557ff,#082b9b);
+  box-shadow:0 20px 40px rgba(21,87,255,.23);
+}
+.welcome-card:after{ content:"🚕"; position:absolute; left:-8px; bottom:-20px; font-size:100px; opacity:.10; transform:rotate(-10deg); }
+
+.welcome-small{ font-size:12px; opacity:.85; }
+.welcome-name{ font-size:25px; font-weight:950; margin-top:4px; }
+.welcome-text{ font-size:12px; opacity:.82; margin-top:5px; }
+
+.main-ride-btn{
+  width:100%;
+  margin-top:20px;
+  padding:16px;
+  border-radius:17px;
+  background:#fff;
+  color:var(--primary);
+  font-size:15px;
+  font-weight:950;
+  box-shadow:0 10px 25px rgba(0,0,0,.13);
+}
+
+.section-title{ font-size:16px; font-weight:950; margin:22px 2px 11px; }
+
+.stats-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.stat-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:15px;
+  box-shadow:0 8px 22px rgba(15,23,42,.045);
+}
+.stat-icon{ width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:#eef3ff; font-size:17px; }
+.stat-value{ font-size:20px; font-weight:950; margin-top:10px; }
+.stat-label{ color:var(--muted); font-size:11px; margin-top:2px; }
+
+.quick-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+.quick-item{ background:#fff; border:1px solid var(--border); border-radius:18px; padding:14px 8px; text-align:center; }
+.quick-item div:first-child{ font-size:22px; }
+.quick-item div:last-child{ font-size:11px; font-weight:850; margin-top:6px; }
+
+.active-trip-card{
+  display:none;
+  margin-top:16px;
+  background:#fff;
+  border:1px solid #dbe5ff;
+  border-radius:22px;
+  padding:16px;
+  box-shadow:var(--shadow);
+}
+.active-trip-card.show{ display:block; }
+.active-status{ display:flex; align-items:center; gap:7px; color:var(--primary); font-size:12px; font-weight:900; }
+.status-dot{ width:8px; height:8px; border-radius:50%; background:var(--success); animation:pulse 1.4s infinite; }
+
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.45;transform:scale(.7)}
+}
+
+.active-trip-main{ margin-top:10px; font-size:14px; font-weight:900; }
+.active-trip-price{ color:var(--primary); font-size:17px; font-weight:950; margin-top:5px; }
+.small-action{ margin-top:12px; width:100%; padding:11px; border-radius:13px; background:#edf3ff; color:var(--primary); font-size:12px; font-weight:900; }
+
+/* رحلاتي */
+.trip-list{ display:flex; flex-direction:column; gap:10px; }
+.trip-card{ background:#fff; border:1px solid var(--border); border-radius:20px; padding:15px; }
+.trip-top{ display:flex; align-items:center; justify-content:space-between; }
+.trip-date{ color:var(--muted); font-size:10.5px; }
+.trip-status{ padding:5px 9px; border-radius:9px; background:#ecfdf5; color:#059669; font-size:10px; font-weight:900; }
+.trip-route{ margin-top:13px; }
+.route-line{ display:flex; gap:10px; align-items:flex-start; }
+.route-dot{ width:10px; height:10px; margin-top:4px; border-radius:50%; background:var(--accent); flex-shrink:0; }
+.route-dot.drop{ border-radius:3px; background:var(--primary); }
+.route-text{ font-size:12px; font-weight:800; line-height:1.5; }
+.route-divider{ width:1px; height:10px; background:#d7dee9; margin:0 0 0 4px; }
+.trip-bottom{ display:flex; justify-content:space-between; margin-top:14px; padding-top:11px; border-top:1px solid #eef1f5; }
+.trip-info{ font-size:11px; color:var(--muted); }
+.trip-info b{ display:block; color:var(--text); margin-top:3px; }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--muted); }
+.empty-icon{ font-size:48px; margin-bottom:12px; }
+
+/* كوداتي */
+.code-banner{
+  padding:20px;
+  border-radius:23px;
+  color:white;
+  background:linear-gradient(135deg,#070b14,#1b2844);
+  box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,0.08);
+}
+.code-banner h2{ font-size:18px; font-weight:950; }
+.code-banner p{ font-size:11px; opacity:.8; margin-top:5px; }
+
+.code-list{ margin-top:14px; display:flex; flex-direction:column; gap:10px; }
+.code-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:16px;
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+.code-icon{ width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eff6ff; font-size:22px; }
+.code-info{ flex:1; }
+.code-name{ font-size:14px; font-weight:950; color:var(--primary); }
+.code-desc{ font-size:11px; color:var(--muted); margin-top:3px; }
+.code-value{ padding:7px 12px; border-radius:12px; background:#ecfdf5; color:#059669; font-size:12px; font-weight:950; }
+
+/* حسابي */
+.profile-hero{ background:#fff; border:1px solid var(--border); border-radius:25px; padding:22px; text-align:center; }
+.profile-avatar{
+  width:75px;
+  height:75px;
+  margin:auto;
+  border-radius:25px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--gradient);
+  color:#fff;
+  font-size:28px;
+  font-weight:950;
+  box-shadow:0 12px 25px rgba(21,87,255,.25);
+}
+.profile-name{ margin-top:11px; font-size:20px; font-weight:950; }
+.profile-phone{ margin-top:3px; color:var(--muted); font-size:12px; }
+.profile-status{ display:inline-flex; margin-top:10px; padding:6px 11px; border-radius:10px; background:#ecfdf5; color:#059669; font-size:10px; font-weight:900; }
+
+.profile-menu{ margin-top:13px; display:flex; flex-direction:column; gap:9px; }
+.profile-menu-item{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:15px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  text-align:right;
+}
+.menu-icon{ width:39px; height:39px; border-radius:12px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.menu-info{ flex:1; }
+.menu-title{ font-size:12px; font-weight:900; }
+.menu-caption{ font-size:10px; color:var(--muted); margin-top:3px; }
+.menu-arrow{ color:#94a3b8; }
+
+/* التنقل السفلي */
+.bottom-nav{
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  height:78px;
+  background:rgba(255,255,255,.96);
+  border-top:1px solid #e8ecf2;
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  z-index:5000;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+.nav-btn{
+  position:relative;
+  background:transparent;
+  color:#94a3b8;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  font-size:10px;
+  font-weight:800;
+}
+.nav-icon{ font-size:20px; }
+.nav-btn.active{ color:var(--primary); }
+.nav-btn.active:before{
+  content:"";
+  position:absolute;
+  top:0;
+  width:32px;
+  height:3px;
+  border-radius:0 0 5px 5px;
+  background:var(--primary);
+}
+
+/* صفحة الخريطة والطلب */
+#ridePage{ padding:0; overflow:hidden; }
+.map-screen{ position:absolute; inset:0; background:#f1f5f9; }
+#map{ width:100%; height:100%; }
+
+.map-top{
+  position:absolute;
+  top:calc(14px + env(safe-area-inset-top));
+  left:14px;
+  right:14px;
+  z-index:800;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.map-back{ width:43px; height:43px; border-radius:14px; background:#fff; box-shadow:0 8px 20px rgba(0,0,0,.12); font-size:18px; }
+.map-location-box{
+  flex:1;
+  min-width:0;
+  background:rgba(255,255,255,.95);
+  backdrop-filter:blur(10px);
+  border-radius:15px;
+  padding:9px 13px;
+  box-shadow:0 8px 20px rgba(0,0,0,.10);
+}
+.map-step{ color:var(--primary); font-size:10px; font-weight:900; }
+.map-address{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:900; margin-top:2px; }
+
+.center-pin{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-100%);
+  z-index:700;
+  pointer-events:none;
+  text-align:center;
+}
+.center-pin-label{
+  display:inline-block;
+  padding:5px 10px;
+  background:var(--dark);
+  color:#fff;
+  border-radius:12px;
+  font-size:10px;
+  font-weight:900;
+  margin-bottom:3px;
+}
+.center-pin-head{ width:24px; height:24px; margin:auto; border-radius:50%; background:var(--accent); border:4px solid #fff; box-shadow:0 5px 18px rgba(0,0,0,.28); }
+.center-pin-tail{ width:3px; height:12px; background:var(--dark); margin:auto; border-radius:5px; }
+
+.map-bottom{
+  position:absolute;
+  bottom:14px;
+  left:14px;
+  right:14px;
+  z-index:900;
+  background:rgba(255,255,255,.97);
+  border-radius:25px;
+  padding:14px;
+  box-shadow:0 18px 40px rgba(0,0,0,.15);
+}
+.map-info{ display:flex; justify-content:space-between; margin-bottom:10px; }
+.map-info span{ color:var(--muted); font-size:10px; }
+.map-info b{ display:block; color:var(--text); font-size:13px; margin-top:2px; }
+
+.primary-btn{ width:100%; padding:15px; border-radius:16px; background:var(--gradient); color:#fff; font-size:14px; font-weight:950; box-shadow:0 10px 22px rgba(21,87,255,.22); }
+.secondary-btn{ width:100%; padding:13px; border-radius:15px; background:#eef3ff; color:var(--primary); font-size:13px; font-weight:900; }
+
+.booking-drawer{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:1200;
+  display:none;
+  flex-direction:column;
+  gap:11px;
+  background:#fff;
+  border-radius:30px 30px 0 0;
+  padding:13px 17px calc(17px + env(safe-area-inset-bottom));
+  box-shadow:0 -15px 40px rgba(0,0,0,.17);
+}
+.drawer-handle{ width:42px; height:5px; background:#dce2eb; border-radius:10px; margin:auto; }
+.drawer-distance{ display:flex; justify-content:space-between; color:var(--muted); font-size:11px; font-weight:800; }
+
+.car-option{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border:2px solid var(--border);
+  border-radius:19px;
+  padding:12px;
+}
+.car-option.active{ border-color:var(--primary); background:#f5f8ff; }
+.car-left{ display:flex; align-items:center; gap:10px; }
+.car-icon{ width:45px; height:45px; border-radius:14px; background:#eef2f7; display:flex; align-items:center; justify-content:center; font-size:23px; }
+.car-name{ font-size:13px; font-weight:950; }
+.car-desc{ font-size:10px; color:var(--muted); margin-top:2px; }
+.car-price{ font-size:13px; font-weight:950; color:var(--primary); }
+
+.promo-input-row{ display:flex; gap:8px; margin-top:2px; }
+.promo-input-row input{
+  flex:1; padding:11px 14px; border:1.5px solid var(--border); border-radius:14px; font-size:12px; font-weight:700; text-transform:uppercase;
+}
+.promo-apply-btn{
+  padding:0 18px; border-radius:14px; background:#eff6ff; color:var(--primary); font-weight:900; font-size:12px; border:1px solid #bfdbfe;
+}
+
+/* التتبع الحي للرحلة */
+.live-dock{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:1800;
+  display:none;
+  flex-direction:column;
+  gap:12px;
+  background:#fff;
+  border-radius:30px 30px 0 0;
+  padding:18px 17px calc(17px + env(safe-area-inset-bottom));
+  box-shadow:0 -15px 40px rgba(0,0,0,.18);
+}
+
+.searching{ text-align:center; }
+.radar{
+  width:62px;
+  height:62px;
+  margin:auto;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#edf3ff;
+  border:3px solid var(--primary);
+  font-size:28px;
+  animation:radarPulse 1.5s infinite;
+}
+
+@keyframes radarPulse{
+  0%,100%{transform:scale(.95)}
+  50%{transform:scale(1.08)}
+}
+
+.searching h3{ font-size:16px; font-weight:950; margin-top:8px; }
+.searching p{ color:var(--muted); font-size:11px; margin-top:4px; }
+
+.matched{ display:none; flex-direction:column; gap:11px; }
+.live-status{ display:flex; justify-content:space-between; align-items:center; }
+.live-status small{ color:var(--muted); font-size:10px; }
+.live-status h3{ color:var(--primary); font-size:15px; font-weight:950; margin-top:3px; }
+.live-fare{ background:#edf3ff; color:var(--primary); padding:7px 10px; border-radius:11px; font-size:11px; font-weight:950; }
+
+.captain-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:13px;
+  background:#f8fafc;
+  border:1px solid var(--border);
+  border-radius:19px;
+}
+.captain-avatar{ width:54px; height:54px; border-radius:50%; object-fit:cover; background:#e2e8f0; border:2px solid var(--primary); }
+.captain-name{ font-size:14px; font-weight:950; }
+.captain-car{ color:var(--muted); font-size:11px; margin-top:3px; }
+
+.comm-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.comm-btn{ padding:12px; border-radius:14px; background:#fff; border:1px solid var(--border); font-size:12px; font-weight:900; }
+.cancel-btn{ padding:12px; border-radius:14px; background:#fee2e2; color:#dc2626; font-size:12px; font-weight:900; }
+.report-btn{ padding:12px; border-radius:14px; background:#fef3c7; color:#d97706; font-size:12px; font-weight:900; }
+
+/* التقييم والمودال */
+.rating-overlay{
+  position:fixed; inset:0; z-index:999999; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(8,13,24,.72); backdrop-filter:blur(10px);
+}
+.rating-box{ width:100%; max-width:370px; background:#fff; border-radius:28px; padding:25px 20px; text-align:center; }
+.rating-icon{ font-size:43px; }
+.rating-box h2{ font-size:19px; font-weight:950; margin-top:6px; }
+.rating-box p{ color:var(--muted); font-size:12px; margin:5px 0 18px; }
+.stars{ display:flex; justify-content:center; gap:7px; direction:ltr; margin-bottom:20px; }
+.star{ font-size:30px; filter:grayscale(1); opacity:.45; cursor:pointer; transition:.15s; }
+.star.selected{ filter:none; opacity:1; transform:scale(1.08); }
+
+.modal-overlay{
+  position:fixed; inset:0; z-index:99998; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(8,13,24,.65); backdrop-filter:blur(8px);
+}
+.modal-box{ width:100%; max-width:380px; background:#fff; border-radius:25px; padding:22px; }
+.modal-title{ font-size:18px; font-weight:950; }
+.modal-text{ font-size:12px; color:var(--muted); line-height:1.7; margin-top:7px; }
+.modal-close{ width:100%; margin-top:17px; padding:13px; border-radius:14px; background:var(--gradient); color:#fff; font-weight:900; }
+
+/* نافذة المراسلة الحية الزجاجية */
+.chat-modal-box{
+  background:#0e1726;
+  border:1px solid rgba(255,255,255,0.15);
+  border-radius:28px;
+  padding:20px;
+  width:100%;
+  max-width:390px;
+  color:#fff;
+  box-shadow:0 30px 70px rgba(0,0,0,0.7);
+  display:flex;
+  flex-direction:column;
+  height:480px;
+}
+.chat-msgs-area{
+  flex:1;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:10px 4px;
+  margin:10px 0;
+}
+.chat-bubble{
+  max-width:78%;
+  padding:10px 14px;
+  border-radius:18px;
+  font-size:13px;
+  line-height:1.4;
+  word-break:break-word;
+}
+.chat-bubble.me{
+  background:var(--gradient);
+  color:#fff;
+  align-self:flex-end;
+  border-bottom-left-radius:4px;
+}
+.chat-bubble.other{
+  background:rgba(255,255,255,0.1);
+  color:#fff;
+  align-self:flex-start;
+  border-bottom-right-radius:4px;
+}
+
+@media(max-width:360px){
+  .page{ padding-left:12px; padding-right:12px; }
+  .welcome-name{ font-size:22px; }
+  .nav-btn{ font-size:9px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- واجهة تسجيل الدخول والتسجيل -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img src="logo.png" alt="وصلني" onerror="this.outerHTML='🚕'">
+    </div>
+    <h1 class="auth-title">وصلني بطريقك</h1>
+    <p class="auth-subtitle">اطلب تكسي بسرعة وسهولة وتابع كابتنك لحظة بلحظة</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="toggleAuth('login')">تسجيل الدخول</button>
+      <button class="auth-tab" id="registerTab" onclick="toggleAuth('register')">حساب جديد</button>
+    </div>
+
+    <!-- تسجيل الدخول -->
+    <div class="auth-form active" id="loginForm">
+      <div class="field">
+        <label>رقم الهاتف</label>
+        <input id="loginPhone" type="tel" placeholder="07XXXXXXXXX">
+        <span class="field-icon">📱</span>
+      </div>
+
+      <div class="field">
+        <label>كلمة السر</label>
+        <input id="loginPassword" type="password" placeholder="••••••••">
+        <span class="field-icon">🔒</span>
+        <button class="eye" onclick="togglePassword('loginPassword',this)">👁️</button>
+      </div>
+
+      <button class="auth-submit" onclick="loginCustomer()">تسجيل الدخول ⚡</button>
+    </div>
+
+    <!-- إنشاء حساب -->
+    <div class="auth-form" id="registerForm">
+      <div class="field">
+        <label>الاسم الكامل</label>
+        <input id="registerName" type="text" placeholder="الاسم الثلاثي">
+        <span class="field-icon">👤</span>
+      </div>
+
+      <div class="field">
+        <label>رقم الهاتف</label>
+        <input id="registerPhone" type="tel" placeholder="07XXXXXXXXX">
+        <span class="field-icon">📱</span>
+      </div>
+
+      <div class="field">
+        <label>كلمة السر</label>
+        <input id="registerPassword" type="password" placeholder="6 خانات أو أكثر">
+        <span class="field-icon">🔒</span>
+        <button class="eye" onclick="togglePassword('registerPassword',this)">👁️</button>
+      </div>
+
+      <div class="field">
+        <label>تأكيد كلمة السر</label>
+        <input id="registerPasswordConfirm" type="password" placeholder="أعد إدخال كلمة السر">
+        <span class="field-icon">🔒</span>
+        <button class="eye" onclick="togglePassword('registerPasswordConfirm',this)">👁️</button>
+      </div>
+
+      <button class="auth-submit" onclick="registerCustomer()">الحصول على كود التفعيل عبر تلغرام 🚀</button>
+    </div>
+
+    <div class="auth-note">
+      التحقق تلقائي عبر بوت تلغرام لحماية المنظومة من الحسابات الوهمية.
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إدخال رمز التحقق (OTP) الزجاجية -->
+<div id="otpModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.85); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:16px;">
+  <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:28px; padding:28px 22px; width:100%; max-width:370px; text-align:center; color:#fff; box-shadow:0 30px 70px rgba(0,0,0,0.6);">
+    <div style="font-size:42px; margin-bottom:6px;">🤖</div>
+    <h3 style="font-size:18px; font-weight:900;">رمز التحقق التلقائي</h3>
+    <p style="font-size:12px; color:#cbd5e1; margin:6px 0 12px; line-height:1.5;">
+      تم تحويلك إلى البوت. اضغط <b>Start</b> وانسخ الرمز ثم ضعه هنا:
+    </p>
+
+    <a id="btnTelegramDirect" href="#" target="_blank" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#229ED9; color:#fff; padding:10px 16px; border-radius:14px; font-size:12px; font-weight:bold; text-decoration:none; margin-bottom:14px; width:100%;">
+      ✈️ فتح البوت واستلام الرمز الآن
+    </a>
+    
+    <input type="number" id="inUserOtp" placeholder="••••" maxlength="4" style="width:100%; padding:14px; text-align:center; font-size:26px; font-weight:900; letter-spacing:10px; border-radius:16px; border:2px solid #1557ff; background:rgba(255,255,255,0.1); color:#fff; outline:none; margin-bottom:14px;">
+    
+    <button class="auth-submit" style="width:100%; margin-top:0;" onclick="verifyAndFinishRegistration()">تفعيل الحساب الآن ✓</button>
+    <button style="background:none; border:none; color:#94a3b8; font-size:12px; margin-top:10px; cursor:pointer;" onclick="closeOtpModal()">إلغاء والتعديل</button>
+  </div>
+</div>
+
+<!-- نافذة المراسلة الحية بين الزبون والكابتن -->
+<div id="chatModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.85); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:16px;">
+  <div class="chat-modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:22px;">🚕</span>
+        <div>
+          <b style="font-size:14px; display:block;" id="chatCaptainTitle">مراسلة الكابتن</b>
+          <span style="font-size:11px; color:#10b981;">● متصل مباشرة</span>
+        </div>
+      </div>
+      <button style="background:none; border:none; font-size:22px; color:#94a3b8; cursor:pointer;" onclick="closeChat()">✕</button>
+    </div>
+
+    <div class="chat-msgs-area" id="chatMessagesArea">
+      <div style="text-align:center; font-size:11px; color:#64748b; margin-top:20px;">يمكنك التنسيق مع الكابتن حول موقعك الدقيق هنا.</div>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="inChatMsg" placeholder="اكتب رسالتك للكابتن..." style="flex:1; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#fff; font-size:13px;" onkeypress="if(event.key==='Enter') sendChatMessage()">
+      <button style="background:var(--gradient); border:none; color:#fff; padding:0 18px; border-radius:14px; font-size:18px; cursor:pointer;" onclick="sendChatMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تقديم شكوى أو بلاغ طارئ (SOS & Dispute) -->
+<div id="disputeModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.85); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#0e1726; border:1px solid rgba(255,255,255,0.15); border-radius:28px; padding:24px 20px; width:100%; max-width:380px; color:#fff; box-shadow:0 30px 70px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
+      <h3 style="font-size:16px; font-weight:900; color:#ef4444;">🚨 تقديم بلاغ للإدارة</h3>
+      <button style="background:none; border:none; font-size:20px; color:#94a3b8; cursor:pointer;" onclick="closeDisputeModal()">✕</button>
+    </div>
+
+    <label style="font-size:12px; color:#cbd5e1; font-weight:bold; display:block; margin-bottom:5px;">نوع البلاغ / المشكلة:</label>
+    <select id="inDisputeType" style="width:100%; padding:11px; border-radius:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#fff; font-weight:bold; margin-bottom:12px;">
+      <option value="نسيان غرض داخل المركبة" style="background:#0e1726;">نسيان غرض داخل المركبة</option>
+      <option value="طلب مبلغ إضافي عن الأجرة" style="background:#0e1726;">طلب مبلغ إضافي عن الأجرة</option>
+      <option value="سلوك غير لائق من الكابتن" style="background:#0e1726;">سلوك غير لائق من الكابتن</option>
+      <option value="المركبة غير مطابقة للتطبيق" style="background:#0e1726;">المركبة غير مطابقة للتطبيق</option>
+      <option value="أخرى / بلاغ طارئ" style="background:#0e1726;">أخرى / بلاغ طارئ</option>
+    </select>
+
+    <label style="font-size:12px; color:#cbd5e1; font-weight:bold; display:block; margin-bottom:5px;">تفاصيل الشكوى:</label>
+    <textarea id="inDisputeDetails" placeholder="اكتب ما حدث بدقة لمراجعة الإدارة..." style="width:100%; height:95px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#fff; resize:none; font-size:12.5px; margin-bottom:14px;"></textarea>
+
+    <button class="auth-submit" style="width:100%; margin-top:0; background:linear-gradient(135deg,#ef4444,#b91c1c);" onclick="submitCustomerDispute()">إرسال البلاغ فوراً 🚀</button>
+  </div>
+</div>
+
+<!-- التطبيق الرئيسي -->
+<div class="app" id="app">
+  <div class="pages">
+
+    <!-- الرئيسية -->
+    <section class="page active" id="homePage">
+      <div class="page-header">
+        <div>
+          <div class="page-title">الرئيسية</div>
+          <div class="page-subtitle">أهلاً بك في وصلني بطريقك</div>
+        </div>
+        <div class="profile-mini" id="homeAvatar">ز</div>
+      </div>
+
+      <div class="welcome-card">
+        <div class="welcome-small">أهلاً وسهلاً 👋</div>
+        <div class="welcome-name" id="homeUserName">الزبون</div>
+        <div class="welcome-text">وين ما تريد... وصلني بطريقك 🚕</div>
+        <button class="main-ride-btn" onclick="openRidePage()">🚕 اطلب تكسي الآن</button>
+      </div>
+
+      <div class="active-trip-card" id="homeActiveTrip">
+        <div class="active-status">
+          <span class="status-dot"></span>
+          <span id="homeActiveStatus">لديك رحلة نشطة</span>
+        </div>
+        <div class="active-trip-main" id="homeActiveRoute">جاري تحميل الرحلة...</div>
+        <div class="active-trip-price" id="homeActiveFare">0 د.ع</div>
+        <button class="small-action" onclick="openRidePage()">متابعة الرحلة على الخريطة</button>
+      </div>
+
+      <div class="section-title">إحصائياتك</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🚕</div>
+          <div class="stat-value" id="statTrips">0</div>
+          <div class="stat-label">عدد الرحلات</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🛣️</div>
+          <div class="stat-value" id="statKm">0</div>
+          <div class="stat-label">كيلومتر مقطوع</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-value" id="statHours">0</div>
+          <div class="stat-label">ساعات الرحلات</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎟️</div>
+          <div class="stat-value" id="statCodes">0</div>
+          <div class="stat-label">كودات متاحة لك</div>
+        </div>
+      </div>
+
+      <div class="section-title">الوصول السريع</div>
+      <div class="quick-grid">
+        <button class="quick-item" onclick="openRidePage()">
+          <div>🚕</div>
+          <div>اطلب تكسي</div>
+        </button>
+        <button class="quick-item" onclick="switchPage('trips')">
+          <div>📋</div>
+          <div>رحلاتي</div>
+        </button>
+        <button class="quick-item" onclick="switchPage('codes')">
+          <div>🎟️</div>
+          <div>كوداتي</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- صفحة الخريطة والطلب (خريطة بيضاء نظيفة ومجانية 100%) -->
+    <section class="page" id="ridePage">
+      <div class="map-screen">
+        <div id="map"></div>
+
+        <div class="map-top">
+          <button class="map-back" onclick="handleMapBack()">→</button>
+          <div class="map-location-box">
+            <div class="map-step" id="mapStep">الخطوة 1 من 2</div>
+            <div class="map-address" id="mapAddress">جاري تحديد الموقع...</div>
+          </div>
+        </div>
+
+        <div class="center-pin" id="centerPin">
+          <div class="center-pin-label" id="centerPinLabel">حدد الانطلاق</div>
+          <div class="center-pin-head"></div>
+          <div class="center-pin-tail"></div>
+        </div>
+
+        <div class="map-bottom" id="mapBottom">
+          <div class="map-info">
+            <div><span>المسافة</span><b id="mapDistance">--</b></div>
+            <div><span>الوقت المتوقع</span><b id="mapDuration">--</b></div>
+          </div>
+          <button class="primary-btn" id="mapConfirmBtn" onclick="advanceRideStep()">تأكيد نقطة الانطلاق ←</button>
+        </div>
+
+        <!-- درج اختيار الفئة مع زر إلغاء/تعديل التحديد -->
+        <div class="booking-drawer" id="bookingDrawer">
+          <div class="drawer-handle"></div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+            <div class="drawer-distance" style="gap:12px;">
+              <span>المسافة: <b id="drawerDistance">--</b></span>
+              <span>الوصول: <b id="drawerDuration">--</b></span>
+            </div>
+            <!-- زر إلغاء التحديد وتعديل المسار -->
+            <button onclick="cancelSelectionAndRedraw()" style="background:#fee2e2; color:#dc2626; padding:5px 12px; border-radius:10px; font-size:11.5px; font-weight:900;">✕ إلغاء وتعديل المسار</button>
+          </div>
+
+          <div class="car-option active" onclick="selectCategory('توفير',this)" id="ecoOption">
+            <div class="car-left">
+              <div class="car-icon">🚗</div>
+              <div>
+                <div class="car-name">توفير</div>
+                <div class="car-desc">التاكسي الأوفر والأسرع طلباً</div>
+              </div>
+            </div>
+            <div class="car-price" id="ecoPrice">-- د.ع</div>
+          </div>
+
+          <div class="car-option" onclick="selectCategory('بَلس',this)" id="plusOption">
+            <div class="car-left">
+              <div class="car-icon">🚘</div>
+              <div>
+                <div class="car-name">بَلس ⭐</div>
+                <div class="car-desc">راحة وسيارات موديل حديث</div>
+              </div>
+            </div>
+            <div class="car-price" id="plusPrice">-- د.ع</div>
+          </div>
+
+          <div class="promo-input-row">
+            <input type="text" id="inApplyPromoCode" placeholder="كود الخصم (اختياري)">
+            <button class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
+          </div>
+          <div id="promoFeedback" style="font-size:11px;font-weight:bold;display:none;"></div>
+
+          <button class="primary-btn" id="requestRideBtn" onclick="publishTrip()">طلب توفير 🚕</button>
+        </div>
+
+        <!-- التتبع المباشر للطلب -->
+        <div class="live-dock" id="liveDock">
+          <div class="searching" id="searchingSection">
+            <div class="radar">🚕</div>
+            <h3>جاري البحث عن كابتن...</h3>
+            <p>طلبك ظاهر الآن للكباتن المتصلين بالقرب منك</p>
+          </div>
+
+          <div class="matched" id="matchedSection">
+            <div class="live-status">
+              <div>
+                <small>حالة المشوار</small>
+                <h3 id="liveStatusTitle">الكابتن في الطريق إليك 🚕</h3>
+              </div>
+              <div class="live-fare" id="liveFare">0 د.ع</div>
+            </div>
+
+            <div class="captain-card">
+              <img id="captainAvatar" class="captain-avatar" src="https://via.placeholder.com/150" alt="الكابتن">
+              <div>
+                <div class="captain-name" id="captainName">كابتن معتمد</div>
+                <div class="captain-car" id="captainCar">مركبة حديثة</div>
+                <div style="font-size:10.5px;color:#f59e0b;margin-top:3px;font-weight:900;">⭐ كابتن موثق</div>
+              </div>
+            </div>
+
+            <div class="comm-row">
+              <button class="comm-btn" onclick="openChat()">💬 مراسلة</button>
+              <button class="comm-btn" onclick="callCaptain()">📞 اتصال</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="cancel-btn" style="flex:2;" id="cancelTripBtn" onclick="cancelTrip()">إلغاء الرحلة</button>
+            <button class="report-btn" style="flex:1;" onclick="openDisputeModal()">🚨 بلاغ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- سجل الرحلات -->
+    <section class="page" id="tripsPage">
+      <div class="page-header">
+        <div>
+          <div class="page-title">رحلاتي</div>
+          <div class="page-subtitle">سجل جميع مشاويرك السابقة</div>
+        </div>
+      </div>
+      <div class="trip-list" id="tripList">
+        <div class="empty-state">
+          <div class="empty-icon">🚕</div>
+          <div>جاري تحميل الرحلات...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- كوداتي -->
+    <section class="page" id="codesPage">
+      <div class="page-header">
+        <div>
+          <div class="page-title">كوداتي</div>
+          <div class="page-subtitle">الكودات المخصصة والعامة الممنوحة لك من الإدارة</div>
+        </div>
+      </div>
+
+      <div class="code-banner">
+        <h2>🎁 عروض وكوبونات الإدارة</h2>
+        <p>تظهر هنا الكودات التي تخصصها الإدارة لرقمك أو التي تنشرها للجميع تلقائياً.</p>
+      </div>
+
+      <div class="code-list" id="codeList">
+        <div class="empty-state">
+          <div class="empty-icon">🎟️</div>
+          <div>جاري جلب الكودات المتاحة لك...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- حسابي -->
+    <section class="page" id="profilePage">
+      <div class="page-header">
+        <div>
+          <div class="page-title">حسابي</div>
+          <div class="page-subtitle">إدارة معلومات حسابك</div>
+        </div>
+      </div>
+
+      <div class="profile-hero">
+        <div class="profile-avatar" id="profileAvatar">ز</div>
+        <div class="profile-name" id="profileName">الزبون</div>
+        <div class="profile-phone" id="profilePhone">00000000000</div>
+        <div class="profile-status">● الحساب فعال</div>
+      </div>
+
+      <div class="section-title">ملخص حسابك</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🚕</div>
+          <div class="stat-value" id="profileTrips">0</div>
+          <div class="stat-label">رحلة</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🛣️</div>
+          <div class="stat-value" id="profileKm">0</div>
+          <div class="stat-label">كم</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-value" id="profileHours">0</div>
+          <div class="stat-label">ساعة</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎟️</div>
+          <div class="stat-value" id="profileCodes">0</div>
+          <div class="stat-label">كودات نشطة</div>
+        </div>
+      </div>
+
+      <div class="profile-menu">
+        <button class="profile-menu-item" onclick="openDisputeModal()">
+          <div class="menu-icon" style="background:#fee2e2;">🚨</div>
+          <div class="menu-info">
+            <div class="menu-title" style="color:#ef4444;">مركز البلاغات والشكاوى</div>
+            <div class="menu-caption">تقديم بلاغ مباشر لإدارة المنصة</div>
+          </div>
+          <div class="menu-arrow">‹</div>
+        </button>
+
+        <button class="profile-menu-item" onclick="showAbout()">
+          <div class="menu-icon">ℹ️</div>
+          <div class="menu-info">
+            <div class="menu-title">عن وصلني بطريقك</div>
+            <div class="menu-caption">معلومات عن التطبيق</div>
+          </div>
+          <div class="menu-arrow">‹</div>
+        </button>
+
+        <button class="profile-menu-item" onclick="showHelp()">
+          <div class="menu-icon">❓</div>
+          <div class="menu-info">
+            <div class="menu-title">المساعدة والدعم</div>
+            <div class="menu-caption">تحتاج مساعدة أو لديك استفسار؟</div>
+          </div>
+          <div class="menu-arrow">‹</div>
+        </button>
+
+        <button class="profile-menu-item" onclick="logoutCustomer()">
+          <div class="menu-icon">🚪</div>
+          <div class="menu-info">
+            <div class="menu-title" style="color:#dc2626;">تسجيل الخروج</div>
+            <div class="menu-caption">الخروج من الحساب</div>
+          </div>
+          <div class="menu-arrow">‹</div>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="navHome" onclick="switchPage('home')">
+      <div class="nav-icon">🏠</div>
+      الرئيسية
+    </button>
+    <button class="nav-btn" id="navRide" onclick="openRidePage()">
+      <div class="nav-icon">🚕</div>
+      اطلب
+    </button>
+    <button class="nav-btn" id="navTrips" onclick="switchPage('trips')">
+      <div class="nav-icon">📋</div>
+      رحلاتي
+    </button>
+    <button class="nav-btn" id="navCodes" onclick="switchPage('codes')">
+      <div class="nav-icon">🎟️</div>
+      كوداتي
+    </button>
+    <button class="nav-btn" id="navProfile" onclick="switchPage('profile')">
+      <div class="nav-icon">👤</div>
+      حسابي
+    </button>
+  </nav>
+</div>
+
+<!-- نوافذ الدعم والمعلومات -->
+<div class="modal-overlay" id="infoModal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">وصلني بطريقك</div>
+    <div class="modal-text" id="modalText">أهلاً بك في تطبيق وصلني بطريقك.</div>
+    <button class="modal-close" onclick="closeModal()">حسناً</button>
+  </div>
+</div>
+
+<!-- نافذة التقييم -->
+<div class="rating-overlay" id="ratingOverlay">
+  <div class="rating-box">
+    <div class="rating-icon">🎉</div>
+    <h2>حمدلله على السلامة!</h2>
+    <p>وصلت إلى وجهتك. شلون كانت تجربتك مع الكابتن؟</p>
+    <div class="stars" id="stars">
+      <span class="star selected" data-star="1">★</span>
+      <span class="star selected" data-star="2">★</span>
+      <span class="star selected" data-star="3">★</span>
+      <span class="star selected" data-star="4">★</span>
+      <span class="star selected" data-star="5">★</span>
+    </div>
+    <button class="primary-btn" onclick="finishRating()">تقييم والعودة للرئيسية</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, doc, onSnapshot, updateDoc, setDoc, getDoc, getDocs, query, where, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDOUbHXIDwnEslmhwb2f_Jo83XpmpLVzFY",
+  authDomain: "tixe-4d8ac.firebaseapp.com",
+  databaseURL: "https://tixe-4d8ac-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "tixe-4d8ac",
+  storageBucket: "tixe-4d8ac.firebasestorage.app",
+  messagingSenderId: "1009320674344",
+  appId: "1:1009320674344:web:5b509fa96d12be29e1a11d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const TELEGRAM_BOT_USERNAME = "Skjs72_bot";
+
+const hqLocation = { lat: 31.0450, lng: 46.2570 };
+let currentCoverageRadiusKm = 12;
+let forbiddenZones = [];
+
+// إنشاء الخريطة البيضاء الرسمية
+const map = L.map("map",{ zoomControl:false }).setView([hqLocation.lat, hqLocation.lng], 14);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { 
+  maxZoom: 19,
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const customerLayers = L.layerGroup().addTo(map);
+function wipeMap(){ customerLayers.clearLayers(); }
+
+let activeUser = JSON.parse(localStorage.getItem("customer_auth_session") || "null");
+let currentPage = "home";
+let stage = 1;
+let pickupCoords = null;
+let dropoffCoords = null;
+let pickupName = "";
+let dropoffName = "";
+let distanceKilometers = 0;
+let durationMinutes = 0;
+window.fareEconomy = 1500;
+window.farePlus = 2000;
+let appliedDiscountPercentage = 0;
+let appliedPromoCodeName = null;
+let currentCategory = "توفير";
+let liveTripDocId = null;
+let currentTripStatus = "";
+let captainPhoneNumber = "";
+let captainLocationMarker = null;
+let routeAnimationFrame = null;
+let tripUnsubscribe = null;
+let tripsUnsubscribe = null;
+let promoUnsubscribe = null;
+let chatUnsubscribe = null;
+let selectedStars = 5;
+
+let generatedOtp = null;
+let otpExpiryTime = 0;
+let pendingRegistrationData = null;
+
+// مجسم سيارة التاكسي 3D
+function create3DCarPin(heading = 0) {
+  return L.divIcon({
+    className: "",
+    html: `
+      <div style="width:52px;height:52px;transform:rotate(${heading}deg);transition:transform 0.35s linear;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 100 100" width="48" height="48" style="filter:drop-shadow(0 10px 16px rgba(0,0,0,0.7));">
+          <ellipse cx="50" cy="54" rx="23" ry="42" fill="rgba(0,0,0,0.4)"/>
+          <path d="M32,24 C32,10 40,4 50,4 C60,4 68,10 68,24 L70,58 C70,72 68,88 62,94 C58,97 54,98 50,98 C46,98 42,97 38,94 C32,88 30,72 30,58 Z" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M35,32 C35,22 42,20 50,20 C58,20 65,22 65,32 L63,46 C63,48 37,48 37,46 Z" fill="#0f172a"/>
+          <path d="M37,48 L63,48 L62,72 L38,72 Z" fill="#facc15"/>
+          <rect x="41" y="55" width="18" height="8" rx="2" fill="#0f172a" stroke="#ffffff" stroke-width="1.2"/>
+          <path d="M38,75 L62,75 L64,84 C64,87 36,87 36,84 Z" fill="#0f172a"/>
+          <circle cx="36" cy="9" r="3.5" fill="#38bdf8"/>
+          <circle cx="64" cy="9" r="3.5" fill="#38bdf8"/>
+          <rect x="33" y="93" width="7" height="3" rx="1.5" fill="#ef4444"/>
+          <rect x="60" y="93" width="7" height="3" rx="1.5" fill="#ef4444"/>
+        </svg>
+      </div>
+    `,
+    iconSize: [52, 52],
+    iconAnchor: [26, 26]
+  });
+}
+
+function computeDistanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+function isPointInAllowedZone(coords) {
+  const distFromHQ = computeDistanceKm(hqLocation.lat, hqLocation.lng, coords.lat, coords.lng);
+  if (distFromHQ > currentCoverageRadiusKm) {
+    return { allowed: false, reason: `أنت خارج نطاق تغطية المنظومة المسموح به (${currentCoverageRadiusKm} كم).` };
+  }
+
+  for (let zone of forbiddenZones) {
+    const distToZoneCenter = computeDistanceKm(coords.lat, coords.lng, zone.lat, zone.lng) * 1000;
+    if (distToZoneCenter <= (zone.radius || 500)) {
+      return { allowed: false, reason: `الموقع يقع ضمن منطقة محظورة حالياً: (${zone.name || 'منطقة غير مسموحة'}).` };
+    }
+  }
+
+  return { allowed: true };
+}
+
+function listenToAdminRules() {
+  onSnapshot(doc(db, "settings", "pricing_and_rules"), snap => {
+    if (snap.exists()) {
+      const d = snap.data();
+      if (d.coverageRadiusKm) currentCoverageRadiusKm = Number(d.coverageRadiusKm);
+    }
+  });
+
+  onSnapshot(collection(db, "zones"), snap => {
+    forbiddenZones = [];
+    snap.forEach(d => {
+      const z = d.data();
+      if (z.type === "forbidden") forbiddenZones.push(z);
+    });
+  });
+}
+
+window.addEventListener("load", async()=>{
+  listenToAdminRules();
+  if(!activeUser){
+    document.getElementById("authOverlay").style.display="flex";
+    return;
+  }
+  openApplication();
+});
+
+function openApplication(){
+  document.getElementById("authOverlay").style.display="none";
+  document.getElementById("app").classList.add("active");
+  updateUserUI();
+  loadCustomerStats();
+  listenForCustomerActiveTrips();
+  listenToLivePromoCodes();
+}
+
+window.toggleAuth = function(mode){
+  const login = mode === "login";
+  document.getElementById("loginTab").classList.toggle("active", login);
+  document.getElementById("registerTab").classList.toggle("active", !login);
+  document.getElementById("loginForm").classList.toggle("active", login);
+  document.getElementById("registerForm").classList.toggle("active", !login);
+};
+
+window.togglePassword = function(id, btn){
+  const input = document.getElementById(id);
+  if(input.type === "password"){
+    input.type = "text";
+    btn.innerText = "🙈";
+  }else{
+    input.type = "password";
+    btn.innerText = "👁️";
+  }
+};
+
+window.loginCustomer = async function(){
+  const phone = document.getElementById("loginPhone").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
+
+  if(!phone || !password){
+    alert("يرجى إدخال رقم الهاتف وكلمة السر.");
+    return;
+  }
+
+  try{
+    const snap = await getDoc(doc(db,"users",phone));
+    if(!snap.exists()){
+      alert("هذا الرقم غير مسجل كـ زبون.");
+      return;
+    }
+    const data = snap.data();
+    if(data.password && data.password !== password){
+      alert("كلمة السر غير صحيحة.");
+      return;
+    }
+
+    activeUser = data;
+    localStorage.setItem("customer_auth_session", JSON.stringify(data));
+    openApplication();
+  }catch(error){
+    alert("خطأ في تسجيل الدخول: " + error.message);
+  }
+};
+
+window.registerCustomer = async function(){
+  const name = document.getElementById("registerName").value.trim();
+  const phone = document.getElementById("registerPhone").value.trim();
+  const password = document.getElementById("registerPassword").value.trim();
+  const confirm = document.getElementById("registerPasswordConfirm").value.trim();
+
+  if(!name || !phone || !password){
+    alert("يرجى ملء جميع الحقول المطلوبة.");
+    return;
+  }
+  if(password.length < 6){
+    alert("كلمة السر يجب أن تكون 6 خانات أو أكثر.");
+    return;
+  }
+  if(password !== confirm){
+    alert("كلمتا السر غير متطابقتين.");
+    return;
+  }
+
+  try{
+    const oldUser = await getDoc(doc(db,"users",phone));
+    if(oldUser.exists()){
+      alert("هذا الرقم مسجل مسبقاً، سجل دخولك مباشرة.");
+      return;
+    }
+
+    generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    otpExpiryTime = Date.now() + (3 * 60 * 1000);
+
+    pendingRegistrationData = {
+      name, phone, password,
+      status: "active",
+      rating: 5.0,
+      ratingCount: 1,
+      createdAt: new Date(),
+      totalTrips: 0,
+      totalKm: 0,
+      totalHours: 0
+    };
+
+    const webLink = `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${generatedOtp}`;
+    const appLink = `tg://resolve?domain=${TELEGRAM_BOT_USERNAME}&start=${generatedOtp}`;
+
+    const directBtn = document.getElementById("btnTelegramDirect");
+    if(directBtn) directBtn.href = webLink;
+
+    document.getElementById("otpModal").style.display = "flex";
+    window.location.assign(appLink);
+
+    setTimeout(() => {
+      window.location.assign(webLink);
+    }, 450);
+
+  }catch(error){
+    alert("فشل بدء التحقق: " + error.message);
+  }
+};
+
+window.verifyAndFinishRegistration = async function(){
+  const enteredCode = document.getElementById("inUserOtp").value.trim();
+
+  if(!enteredCode){
+    alert("يرجى إدخال رمز التحقق المستلم من البوت.");
+    return;
+  }
+  if(Date.now() > otpExpiryTime){
+    alert("❌ انتهت صلاحية هذا الرمز! يرجى إعادة المحاولة.");
+    closeOtpModal();
+    return;
+  }
+  if(enteredCode !== generatedOtp){
+    alert("❌ رمز التحقق غير صحيح، تأكد من نسخه من البوت.");
+    return;
+  }
+
+  try{
+    await setDoc(doc(db,"users",pendingRegistrationData.phone), pendingRegistrationData);
+    activeUser = pendingRegistrationData;
+    localStorage.setItem("customer_auth_session", JSON.stringify(activeUser));
+
+    closeOtpModal();
+    openApplication();
+    alert("✅ تم التحقق وتفعيل حسابك بنجاح!");
+  }catch(error){
+    alert("حدث خطأ أثناء حفظ الحساب: " + error.message);
+  }
+};
+
+window.closeOtpModal = function(){
+  document.getElementById("otpModal").style.display = "none";
+  document.getElementById("inUserOtp").value = "";
+  generatedOtp = null;
+};
+
+// إلغاء التحديد وتعديل المسار
+window.cancelSelectionAndRedraw = function() {
+  stage = 1;
+  pickupCoords = null;
+  dropoffCoords = null;
+  pickupName = "";
+  dropoffName = "";
+  wipeMap();
+
+  document.getElementById("bookingDrawer").style.display = "none";
+  document.getElementById("centerPin").style.display = "block";
+  document.getElementById("centerPin").classList.remove("drop");
+  document.getElementById("mapBottom").style.display = "block";
+  document.getElementById("mapStep").innerText = "الخطوة 1 من 2";
+  document.getElementById("mapAddress").innerText = "حدد نقطة الانطلاق";
+  document.getElementById("centerPinLabel").innerText = "حدد الانطلاق";
+  document.getElementById("mapConfirmBtn").innerText = "تأكيد نقطة الانطلاق ←";
+
+  const reqBtn = document.getElementById("requestRideBtn");
+  if(reqBtn) {
+    reqBtn.disabled = false;
+    reqBtn.innerText = `طلب ${currentCategory} 🚕`;
+  }
+};
+
+// زر الرجوع بهيدر الخريطة
+window.handleMapBack = function() {
+  if (stage === 3 || document.getElementById("bookingDrawer").style.display === "flex") {
+    cancelSelectionAndRedraw();
+  } else if (stage === 2) {
+    stage = 1;
+    pickupCoords = null;
+    wipeMap();
+    document.getElementById("centerPin").classList.remove("drop");
+    document.getElementById("centerPinLabel").innerText = "حدد الانطلاق";
+    document.getElementById("mapStep").innerText = "الخطوة 1 من 2";
+    document.getElementById("mapConfirmBtn").innerText = "تأكيد نقطة الانطلاق ←";
+  } else {
+    switchPage("home");
+  }
+};
+
+window.callCaptain = function(){
+  if(captainPhoneNumber){
+    window.location.href = `tel:${captainPhoneNumber}`;
+  } else {
+    alert("رقم هاتف الكابتن غير متوفر حالياً.");
+  }
+};
+
+window.openChat = function(){
+  if(!liveTripDocId){
+    alert("لا توجد رحلة نشطة للمراسلة.");
+    return;
+  }
+  document.getElementById("chatModal").style.display = "flex";
+  listenToChatMessages(liveTripDocId);
+};
+
+window.closeChat = function(){
+  document.getElementById("chatModal").style.display = "none";
+  if(chatUnsubscribe){
+    chatUnsubscribe();
+    chatUnsubscribe = null;
+  }
+};
+
+function listenToChatMessages(tripId){
+  if(chatUnsubscribe) chatUnsubscribe();
+  const q = query(collection(db, "trips", tripId, "messages"), orderBy("timestamp", "asc"));
+  chatUnsubscribe = onSnapshot(q, snap => {
+    const area = document.getElementById("chatMessagesArea");
+    if(snap.empty){
+      area.innerHTML = '<div style="text-align:center; font-size:11px; color:#64748b; margin-top:20px;">يمكنك التنسيق مع الكابتن حول موقعك الدقيق هنا.</div>';
+      return;
+    }
+    const msgs = [];
+    snap.forEach(d => {
+      const m = d.data();
+      const isMe = m.senderPhone === activeUser.phone;
+      msgs.push(`<div class="chat-bubble ${isMe ? 'me' : 'other'}">${escapeHTML(m.text)}</div>`);
+    });
+    area.innerHTML = msgs.join("");
+    area.scrollTop = area.scrollHeight;
+  });
+}
+
+window.sendChatMessage = async function(){
+  const inp = document.getElementById("inChatMsg");
+  const text = inp.value.trim();
+  if(!text || !liveTripDocId) return;
+
+  try {
+    await addDoc(collection(db, "trips", liveTripDocId, "messages"), {
+      senderPhone: activeUser.phone,
+      senderName: activeUser.name || "الزبون",
+      text: text,
+      timestamp: serverTimestamp()
+    });
+    inp.value = "";
+  } catch(e) {
+    alert("تعذر إرسال الرسالة: " + e.message);
+  }
+};
+
+window.openDisputeModal = function(){
+  document.getElementById("disputeModal").style.display = "flex";
+};
+
+window.closeDisputeModal = function(){
+  document.getElementById("disputeModal").style.display = "none";
+  document.getElementById("inDisputeDetails").value = "";
+};
+
+window.submitCustomerDispute = async function(){
+  if(!activeUser){ alert("يرجى تسجيل الدخول أولاً."); return; }
+
+  const issueType = document.getElementById("inDisputeType").value;
+  const details = document.getElementById("inDisputeDetails").value.trim();
+
+  if(!details){
+    alert("يرجى كتابة تفاصيل الشكوى للإدارة.");
+    return;
+  }
+
+  try{
+    await addDoc(collection(db, "disputes"), {
+      reporterName: activeUser.name || "الزبون",
+      reporterPhone: activeUser.phone,
+      reporterRole: "customer",
+      issueType: issueType,
+      details: details,
+      tripId: liveTripDocId || "خارج مشوار نشط",
+      accusedName: document.getElementById("captainName")?.innerText || "غير محدد",
+      accusedPhone: captainPhoneNumber || "غير متوفر",
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    closeDisputeModal();
+    alert("🚨 تم إرسال البلاغ إلى غرفة عمليات الإدارة وسيتم المتابعة معك فوراً.");
+  }catch(e){
+    alert("تعذر إرسال البلاغ: " + e.message);
+  }
+};
+
+window.logoutCustomer = function(){
+  if(confirm("هل تريد تسجيل الخروج؟")){
+    localStorage.removeItem("customer_auth_session");
+    location.reload();
+  }
+};
+
+function updateUserUI(){
+  if(!activeUser) return;
+  const firstName = (activeUser.name || "الزبون").split(" ")[0];
+  document.getElementById("homeUserName").innerText = firstName;
+  document.getElementById("profileName").innerText = activeUser.name || "الزبون";
+  document.getElementById("profilePhone").innerText = activeUser.phone || "";
+  document.getElementById("homeAvatar").innerText = firstName.charAt(0);
+  document.getElementById("profileAvatar").innerText = firstName.charAt(0);
+}
+
+window.switchPage = function(page){
+  closeRidePage();
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+
+  const pageEl = document.getElementById(page + "Page");
+  if(pageEl) pageEl.classList.add("active");
+
+  const nav = document.getElementById("nav" + page.charAt(0).toUpperCase() + page.slice(1));
+  if(nav) nav.classList.add("active");
+
+  currentPage = page;
+  if(page === "trips") loadCustomerTrips();
+};
+
+window.openRidePage = function(){
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("ridePage").classList.add("active");
+  document.getElementById("navRide").classList.add("active");
+  setTimeout(() => map.invalidateSize(), 150);
+};
+
+window.closeRidePage = function(){
+  if(liveTripDocId && ["searching","accepted","arrived","on_way"].includes(currentTripStatus)){
+    return;
+  }
+};
+
+let reverseTimer;
+map.on("moveend", () => {
+  if(!document.getElementById("ridePage").classList.contains("active")) return;
+  if(stage > 2) return;
+
+  clearTimeout(reverseTimer);
+  reverseTimer = setTimeout(async () => {
+    const center = map.getCenter();
+    document.getElementById("mapAddress").innerText = "جاري قراءة اسم الشارع...";
+
+    try{
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${center.lat}&lon=${center.lng}&accept-language=ar`);
+      const data = await res.json();
+      const address = data.address?.road || data.address?.neighbourhood || data.address?.suburb || "موقع محدد على الخريطة";
+      document.getElementById("mapAddress").innerText = address;
+      if(stage === 1) pickupName = address; else dropoffName = address;
+    }catch{
+      document.getElementById("mapAddress").innerText = "موقع على الخريطة";
+    }
+  }, 400);
+});
+
+window.advanceRideStep = async function(){
+  const center = map.getCenter();
+  const currentCoords = { lat: center.lat, lng: center.lng };
+
+  const check = isPointInAllowedZone(currentCoords);
+  if(!check.allowed) {
+    alert(`⚠️ عذراً، خدمتنا غير متوفرة هنا!\n${check.reason}\nيرجى تحريك الخريطة واختيار موقع ضمن نطاق الخدمة.`);
+    return;
+  }
+
+  if(stage === 1){
+    pickupCoords = currentCoords;
+    stage = 2;
+    document.getElementById("centerPin").classList.add("drop");
+    document.getElementById("centerPinLabel").innerText = "حدد الوجهة";
+    document.getElementById("mapStep").innerText = "الخطوة 2 من 2";
+    document.getElementById("mapConfirmBtn").innerHTML = "تأكيد نقطة الوصول ←";
+
+    wipeMap();
+    L.circleMarker([pickupCoords.lat, pickupCoords.lng], { color:"#ff7100", fillColor:"#ff7100", fillOpacity:1, radius:8 }).addTo(customerLayers);
+
+  }else if(stage === 2){
+    dropoffCoords = currentCoords;
+    stage = 3;
+    document.getElementById("centerPin").style.display = "none";
+    document.getElementById("mapBottom").style.display = "none";
+
+    L.circleMarker([dropoffCoords.lat, dropoffCoords.lng], { color:"#1557ff", fillColor:"#1557ff", fillOpacity:1, radius:8 }).addTo(customerLayers);
+    await calculateRoute();
+  }
+};
+
+async function calculateRoute(){
+  try{
+    const url = `https://router.project-osrm.org/route/v1/driving/${pickupCoords.lng},${pickupCoords.lat};${dropoffCoords.lng},${dropoffCoords.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if(data.routes && data.routes.length){
+      const route = data.routes[0];
+      distanceKilometers = Number((route.distance / 1000).toFixed(1));
+      durationMinutes = Math.ceil(route.duration / 60);
+
+      document.getElementById("drawerDistance").innerText = distanceKilometers + " كم";
+      document.getElementById("drawerDuration").innerText = durationMinutes + " دقيقة";
+
+      const coordinates = route.geometry.coordinates.map(c => [c[1], c[0]]);
+      const line = L.polyline(coordinates, { color:"#1557ff", weight:6, opacity:.9 }).addTo(customerLayers);
+      map.fitBounds(line.getBounds(), { padding:[60,60] });
+
+      calculatePrices();
+      document.getElementById("bookingDrawer").style.display = "flex";
+    }else{
+      showBookingDrawer();
+    }
+  }catch(e){
+    showBookingDrawer();
+  }
+}
+
+function showBookingDrawer(){
+  calculatePrices();
+  document.getElementById("bookingDrawer").style.display = "flex";
+}
+
+function calculatePrices(){
+  const rate = 500;
+  let eco = 1500 + (distanceKilometers * rate);
+  let plus = 2000 + (distanceKilometers * (rate + 250));
+
+  if(appliedDiscountPercentage > 0){
+    eco = eco * (1 - (appliedDiscountPercentage / 100));
+    plus = plus * (1 - (appliedDiscountPercentage / 100));
+  }
+
+  window.fareEconomy = Math.round(eco / 250) * 250;
+  window.farePlus = Math.round(plus / 250) * 250;
+
+  document.getElementById("ecoPrice").innerText = window.fareEconomy.toLocaleString() + " د.ع";
+  document.getElementById("plusPrice").innerText = window.farePlus.toLocaleString() + " د.ع";
+}
+
+window.applyPromoCode = async function(){
+  const inp = document.getElementById("inApplyPromoCode");
+  const fb = document.getElementById("promoFeedback");
+  const code = inp.value.trim().toUpperCase();
+
+  if(!code){ alert("اكتب رمز الكود"); return; }
+
+  try{
+    const snap = await getDoc(doc(db, "promo_codes", code));
+    if(!snap.exists() || !snap.data().isActive){
+      fb.style.display = "block";
+      fb.style.color = "#dc2626";
+      fb.innerText = "❌ هذا الكود غير صالح أو ملغي من الإدارة.";
+      return;
+    }
+
+    const promo = snap.data();
+    if(promo.scope === "targeted" && promo.targetPhone !== activeUser.phone){
+      fb.style.display = "block";
+      fb.style.color = "#dc2626";
+      fb.innerText = "❌ هذا العرض مخصص لزبون آخر.";
+      return;
+    }
+
+    appliedDiscountPercentage = promo.discountPercentage || 15;
+    appliedPromoCodeName = code;
+    calculatePrices();
+
+    fb.style.display = "block";
+    fb.style.color = "#059669";
+    fb.innerText = `✓ تم تطبيق خصم ${appliedDiscountPercentage}% بنجاح!`;
+  }catch(err){
+    alert("تعذر فحص الكود: " + err.message);
+  }
+};
+
+window.selectCategory = function(category, element){
+  currentCategory = category;
+  document.querySelectorAll(".car-option").forEach(el => el.classList.remove("active"));
+  element.classList.add("active");
+  document.getElementById("requestRideBtn").innerText = `طلب ${category} 🚕`;
+};
+
+window.publishTrip = async function(){
+  if(!activeUser){ alert("يرجى تسجيل الدخول."); return; }
+
+  if (!isPointInAllowedZone(pickupCoords).allowed || !isPointInAllowedZone(dropoffCoords).allowed) {
+    alert("⚠️ تعذر إرسال الطلب: أحد المواقع يقع خارج نطاق الخدمة المسموح.");
+    return;
+  }
+
+  const finalPrice = currentCategory === "توفير" ? window.fareEconomy : window.farePlus;
+  const button = document.getElementById("requestRideBtn");
+  button.disabled = true;
+  button.innerText = "جاري إرسال الطلب...";
+
+  try{
+    const tripData = {
+      userId: activeUser.phone,
+      userName: activeUser.name,
+      userPhone: activeUser.phone,
+      category: currentCategory,
+      fare: finalPrice,
+      distanceKm: parseFloat(distanceKilometers),
+      status: "searching",
+      promoApplied: appliedPromoCodeName || null,
+      discountPercentage: appliedDiscountPercentage || 0,
+      pickup: {
+        address: pickupName || "نقطة الانطلاق",
+        lat: pickupCoords.lat,
+        lng: pickupCoords.lng
+      },
+      dropoff: {
+        address: dropoffName || "نقطة الوصول",
+        lat: dropoffCoords.lat,
+        lng: dropoffCoords.lng
+      },
+      createdAt: serverTimestamp()
+    };
+
+    const ref = await addDoc(collection(db,"trips"), tripData);
+    liveTripDocId = ref.id;
+    currentTripStatus = "searching";
+
+    document.getElementById("bookingDrawer").style.display = "none";
+    document.getElementById("liveDock").style.display = "flex";
+    document.getElementById("searchingSection").style.display = "block";
+    document.getElementById("matchedSection").style.display = "none";
+
+    listenToTrip(ref.id);
+  }catch(error){
+    alert("فشل إرسال الطلب: " + error.message);
+    button.disabled = false;
+    button.innerText = `طلب ${currentCategory} 🚕`;
+  }
+};
+
+function listenToTrip(tripId){
+  if(tripUnsubscribe) tripUnsubscribe();
+
+  tripUnsubscribe = onSnapshot(doc(db,"trips",tripId), async snapshot => {
+    if(!snapshot.exists()) return;
+    const trip = snapshot.data();
+    handleTripStatus(trip);
+  });
+}
+
+async function handleTripStatus(trip){
+  if(trip.status === "searching"){
+    currentTripStatus = "searching";
+    document.getElementById("searchingSection").style.display = "block";
+    document.getElementById("matchedSection").style.display = "none";
+    return;
+  }
+
+  if(trip.status === "accepted"){
+    currentTripStatus = "accepted";
+    document.getElementById("searchingSection").style.display = "none";
+    document.getElementById("matchedSection").style.display = "flex";
+    document.getElementById("liveStatusTitle").innerText = "الكابتن قادم لموقعك 🚕";
+    document.getElementById("liveFare").innerText = (trip.fare || 0).toLocaleString() + " د.ع";
+    document.getElementById("captainName").innerText = trip.captainName || "كابتن معتمد";
+    document.getElementById("captainCar").innerText = trip.captainCar || "مركبة حديثة";
+    captainPhoneNumber = trip.captainPhone || "";
+
+    if(trip.captainPhone){
+      try{
+        const capSnap = await getDoc(doc(db, "captains", trip.captainPhone));
+        if(capSnap.exists() && capSnap.data().avatarUrl){
+          document.getElementById("captainAvatar").src = capSnap.data().avatarUrl;
+        }
+      }catch(e){}
+    }
+
+    wipeMap();
+    if(trip.pickup){
+      L.circleMarker([trip.pickup.lat, trip.pickup.lng], { color:"#ff7100", radius:9, weight:3 }).addTo(customerLayers);
+    }
+    if(trip.captainLocation){
+      await drawRoadRoute(trip.captainLocation, trip.pickup, "#1557ff");
+    }
+  }
+
+  if(trip.status === "arrived"){
+    currentTripStatus = "arrived";
+    document.getElementById("liveStatusTitle").innerText = "الكابتن وصل وبانتظارك 📍";
+    document.getElementById("cancelTripBtn").style.display = "none";
+    wipeMap();
+    if(trip.pickup){
+      L.circleMarker([trip.pickup.lat, trip.pickup.lng], { color:"#ff7100", radius:10, weight:4 }).addTo(customerLayers);
+    }
+  }
+
+  if(trip.status === "on_way"){
+    currentTripStatus = "on_way";
+    document.getElementById("liveStatusTitle").innerText = "المشوار جاري نحو الوجهة 🚀";
+    wipeMap();
+    if(trip.pickup) L.circleMarker([trip.pickup.lat, trip.pickup.lng], { color:"#ff7100", radius:8 }).addTo(customerLayers);
+    if(trip.dropoff) L.circleMarker([trip.dropoff.lat, trip.dropoff.lng], { color:"#1557ff", radius:8 }).addTo(customerLayers);
+    await drawRoadRoute(trip.pickup, trip.dropoff, "#10b981");
+  }
+
+  // رسم وتحديث سيارة الـ 3D الخاصة بالكابتن
+  if(trip.captainLocation){
+    updateCaptainMarker(trip.captainLocation);
+  }
+
+  if(trip.status === "completed"){
+    currentTripStatus = "completed";
+    if(captainLocationMarker){ map.removeLayer(captainLocationMarker); captainLocationMarker = null; }
+    wipeMap();
+    document.getElementById("liveDock").style.display = "none";
+    document.getElementById("ratingOverlay").style.display = "flex";
+    loadCustomerStats();
+  }
+
+  if(trip.status === "cancelled"){
+    currentTripStatus = "cancelled";
+    alert("تم إلغاء الرحلة.");
+    resetRide();
+  }
+}
+
+async function drawRoadRoute(start, end, color){
+  if(!start || !end) return;
+  try{
+    const url = `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if(!data.routes || !data.routes.length) return;
+    const coordinates = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+    const line = L.polyline(coordinates, { color, weight:6, opacity:.9 }).addTo(customerLayers);
+    map.fitBounds(line.getBounds(), { padding:[70,70] });
+  }catch(e){}
+}
+
+function updateCaptainMarker(location){
+  if(!location || typeof location.lat !== "number" || typeof location.lng !== "number") return;
+  const heading = location.heading || 0;
+  if(!captainLocationMarker){
+    captainLocationMarker = L.marker([location.lat, location.lng], { icon: create3DCarPin(heading), zIndexOffset:3000 }).addTo(map);
+    return;
+  }
+
+  const old = captainLocationMarker.getLatLng();
+  const startLat = old.lat, startLng = old.lng;
+  const endLat = location.lat, endLng = location.lng;
+  const startTime = performance.now();
+  const duration = 900;
+
+  if(routeAnimationFrame) cancelAnimationFrame(routeAnimationFrame);
+
+  function animate(now){
+    const progress = Math.min((now - startTime) / duration, 1);
+    const lat = startLat + (endLat - startLat) * progress;
+    const lng = startLng + (endLng - startLng) * progress;
+    captainLocationMarker.setLatLng([lat, lng]);
+    captainLocationMarker.setIcon(create3DCarPin(heading));
+    if(progress < 1) routeAnimationFrame = requestAnimationFrame(animate);
+  }
+  routeAnimationFrame = requestAnimationFrame(animate);
+}
+
+window.cancelTrip = async function(){
+  if(!liveTripDocId) return;
+  if(!confirm("هل أنت متأكد من إلغاء الرحلة؟")) return;
+
+  try{
+    await updateDoc(doc(db, "trips", liveTripDocId), { status:"cancelled" });
+    resetRide();
+  }catch(e){
+    alert("تعذر إلغاء الرحلة: " + e.message);
+  }
+};
+
+function resetRide(){
+  if(tripUnsubscribe){ tripUnsubscribe(); tripUnsubscribe = null; }
+  if(chatUnsubscribe){ chatUnsubscribe(); chatUnsubscribe = null; }
+
+  liveTripDocId = null;
+  currentTripStatus = "";
+  stage = 1;
+  pickupCoords = null;
+  dropoffCoords = null;
+  pickupName = "";
+  dropoffName = "";
+  distanceKilometers = 0;
+  durationMinutes = 0;
+  appliedDiscountPercentage = 0;
+  appliedPromoCodeName = null;
+  captainPhoneNumber = "";
+
+  wipeMap();
+  if(captainLocationMarker){ map.removeLayer(captainLocationMarker); captainLocationMarker = null; }
+
+  document.getElementById("liveDock").style.display = "none";
+  document.getElementById("bookingDrawer").style.display = "none";
+  document.getElementById("centerPin").style.display = "block";
+  document.getElementById("centerPin").classList.remove("drop");
+  document.getElementById("mapBottom").style.display = "block";
+  document.getElementById("mapStep").innerText = "الخطوة 1 من 2";
+  document.getElementById("mapAddress").innerText = "حدد نقطة الانطلاق";
+  document.getElementById("centerPinLabel").innerText = "حدد الانطلاق";
+  document.getElementById("mapConfirmBtn").innerText = "تأكيد نقطة الانطلاق ←";
+  document.getElementById("cancelTripBtn").style.display = "block";
+  
+  const reqBtn = document.getElementById("requestRideBtn");
+  if(reqBtn) {
+    reqBtn.disabled = false;
+    reqBtn.innerText = `طلب ${currentCategory} 🚕`;
+  }
+
+  map.setView([hqLocation.lat, hqLocation.lng], 14);
+}
+
+function listenToLivePromoCodes(){
+  if(promoUnsubscribe) promoUnsubscribe();
+
+  promoUnsubscribe = onSnapshot(collection(db, "promo_codes"), snap => {
+    const listEl = document.getElementById("codeList");
+    const validCodes = [];
+
+    snap.forEach(d => {
+      const p = d.data();
+      const codeId = d.id;
+      if(!p.isActive) return;
+
+      if(p.scope === "all" || (p.scope === "targeted" && p.targetPhone === activeUser?.phone)){
+        validCodes.push({ code: codeId, ...p });
+      }
+    });
+
+    document.getElementById("statCodes").innerText = validCodes.length;
+    document.getElementById("profileCodes").innerText = validCodes.length;
+
+    if(!validCodes.length){
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🎟️</div>
+          <div style="font-weight:900;">لا توجد كودات خصم لك حالياً</div>
+          <div style="font-size:11px;margin-top:4px;">ستظهر العروض الخاصة بك هنا فور نشرها من قبل الإدارة.</div>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = validCodes.map(c => `
+      <div class="code-card">
+        <div class="code-icon">🎟️</div>
+        <div class="code-info">
+          <div class="code-name">${c.code}</div>
+          <div class="code-desc">${c.scope === 'targeted' ? '✨ عرض استثنائي مخصص لرقمك' : '🌟 عرض عام لجميع الرحلات'}</div>
+        </div>
+        <div class="code-value">خصم ${c.discountPercentage || 15}%</div>
+      </div>
+    `).join("");
+  });
+}
+
+async function loadCustomerStats(){
+  if(!activeUser?.phone) return;
+  try{
+    const q = query(collection(db,"trips"), where("userId","==",activeUser.phone));
+    const snap = await getDocs(q);
+    let completed = 0, totalKm = 0, totalMinutes = 0;
+
+    snap.forEach(d => {
+      const t = d.data();
+      if(t.status === "completed"){
+        completed++;
+        totalKm += Number(t.distanceKm || 0);
+        if(t.durationMinutes) totalMinutes += Number(t.durationMinutes);
+      }
+    });
+
+    document.getElementById("statTrips").innerText = completed;
+    document.getElementById("statKm").innerText = totalKm.toFixed(1);
+    document.getElementById("statHours").innerText = (totalMinutes / 60).toFixed(1);
+
+    document.getElementById("profileTrips").innerText = completed;
+    document.getElementById("profileKm").innerText = totalKm.toFixed(1);
+    document.getElementById("profileHours").innerText = (totalMinutes / 60).toFixed(1);
+  }catch(e){}
+}
+
+async function loadCustomerTrips(){
+  if(!activeUser?.phone) return;
+  const container = document.getElementById("tripList");
+  container.innerHTML = `<div class="empty-state"><div class="empty-icon">⏳</div>جاري تحميل الرحلات...</div>`;
+
+  try{
+    const q = query(collection(db,"trips"), where("userId","==",activeUser.phone));
+    const snap = await getDocs(q);
+
+    if(snap.empty){
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🚕</div>
+          <div style="font-weight:900;">ما عندك رحلات سابقة</div>
+          <div style="font-size:11px;margin-top:4px;">اطلب مشوارك الأول الآن.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const trips = [];
+    snap.forEach(d => trips.push({ id:d.id, ...d.data() }));
+    trips.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+    container.innerHTML = trips.map(t => `
+      <div class="trip-card">
+        <div class="trip-top">
+          <div class="trip-date">${formatDate(t.createdAt)}</div>
+          <div class="trip-status" style="${t.status==='cancelled'?'background:#fee2e2;color:#dc2626;':''}">${getStatusText(t.status)}</div>
+        </div>
+        <div class="trip-route">
+          <div class="route-line">
+            <div class="route-dot"></div>
+            <div class="route-text">${escapeHTML(t.pickup?.address || "نقطة الانطلاق")}</div>
+          </div>
+          <div class="route-divider"></div>
+          <div class="route-line">
+            <div class="route-dot drop"></div>
+            <div class="route-text">${escapeHTML(t.dropoff?.address || "نقطة الوصول")}</div>
+          </div>
+        </div>
+        <div class="trip-bottom">
+          <div class="trip-info">الأجرة <b>${(t.fare||0).toLocaleString()} د.ع</b></div>
+          <div class="trip-info">المسافة <b>${Number(t.distanceKm||0).toFixed(1)} كم</b></div>
+          <div class="trip-info">الفئة <b>${escapeHTML(t.category || "توفير")}</b></div>
+        </div>
+      </div>
+    `).join("");
+  }catch(e){
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div>تعذر تحميل الرحلات</div></div>`;
+  }
+}
+
+function listenForCustomerActiveTrips(){
+  if(!activeUser?.phone) return;
+  const q = query(collection(db,"trips"), where("userId","==",activeUser.phone));
+  if(tripsUnsubscribe) tripsUnsubscribe();
+
+  tripsUnsubscribe = onSnapshot(q, snap => {
+    let activeTrip = null;
+    snap.forEach(d => {
+      const t = d.data();
+      if(["searching","accepted","arrived","on_way"].includes(t.status)){
+        activeTrip = { id:d.id, ...t };
+      }
+    });
+
+    const card = document.getElementById("homeActiveTrip");
+    if(activeTrip){
+      card.classList.add("show");
+      document.getElementById("homeActiveStatus").innerText = getStatusText(activeTrip.status);
+      document.getElementById("homeActiveRoute").innerText = `${activeTrip.pickup?.address||"الانطلاق"} ← ${activeTrip.dropoff?.address||"الوجهة"}`;
+      document.getElementById("homeActiveFare").innerText = (activeTrip.fare||0).toLocaleString() + " د.ع";
+      liveTripDocId = activeTrip.id;
+    }else{
+      card.classList.remove("show");
+    }
+  });
+}
+
+document.querySelectorAll(".star").forEach(star => {
+  star.addEventListener("click", () => {
+    selectedStars = Number(star.dataset.star);
+    document.querySelectorAll(".star").forEach(s => s.classList.toggle("selected", Number(s.dataset.star) <= selectedStars));
+  });
+});
+
+window.finishRating = function(){
+  document.getElementById("ratingOverlay").style.display = "none";
+  resetRide();
+  switchPage("home");
+};
+
+window.showAbout = () => {
+  document.getElementById("modalTitle").innerText = "عن وصلني بطريقك";
+  document.getElementById("modalText").innerText = "منظومة تاكسي عراقية متطورة تهدف لتوفير رحلات آمنة وسريعة بشفافية تامة بين الزبائن والكباتن.";
+  document.getElementById("infoModal").style.display = "flex";
+};
+
+window.showHelp = () => {
+  document.getElementById("modalTitle").innerText = "المساعدة والدعم";
+  document.getElementById("modalText").innerText = "إذا كان لديك أي استفسار أو واجهت مشكلة في رحلتك، يمكنك مراسلة إدارة وصلني بطريقك مباشرة وسيقوم فريق الدعم بمساعدتك فوراً.";
+  document.getElementById("infoModal").style.display = "flex";
+};
+
+window.closeModal = () => document.getElementById("infoModal").style.display = "none";
+
+function formatDate(timestamp){
+  if(!timestamp) return "تاريخ غير محدد";
+  try{
+    const d = timestamp.seconds ? new Date(timestamp.seconds * 1000) : new Date(timestamp);
+    return d.toLocaleDateString("ar-IQ", { month:"short", day:"numeric" }) + " " + d.toLocaleTimeString("ar-IQ", { hour:"2-digit", minute:"2-digit" });
+  }catch{ return "تاريخ غير محدد"; }
+}
+
+function getStatusText(status){
+  switch(status){
+    case "searching": return "جاري البحث عن كابتن";
+    case "accepted": return "الكابتن في الطريق إليك";
+    case "arrived": return "الكابتن وصل لموقعك";
+    case "on_way": return "المشوار جاري";
+    case "completed": return "مكتملة";
+    case "cancelled": return "ملغاة";
+    default: return "غير محدد";
+  }
+}
+
+function escapeHTML(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(
+    p => map.setView([p.coords.latitude, p.coords.longitude], 15),
+    () => {},
+    { enableHighAccuracy:true, timeout:8000 }
+  );
+}
+</script>
+
+<!-- تفعيل Service Worker المدمج تلقائياً للتثبيت -->
+<script>
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      self.addEventListener('install', e => self.skipWaiting());
+      self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+      self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+    `;
+    const blobSW = new Blob([swCode], { type: 'application/javascript' });
+    const swURL = URL.createObjectURL(blobSW);
+    navigator.serviceWorker.register(swURL).catch(() => {});
+  }
+</script>
+</body>
+</html>
