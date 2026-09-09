@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="icon" type="image/png" href="logo.png">
 
-<!-- توليد المانفيست تلقائياً من داخل الصفحة لتثبيت التطبيق -->
+<!-- توليد المانفيست تلقائياً لتثبيت التطبيق -->
 <script>
   const manifestData = {
     name: "وصلني بطريقك",
@@ -82,7 +82,7 @@ button,input,textarea,select{ font-family:inherit; }
 button{ border:0; cursor:pointer; }
 input,textarea,select{ outline:none; }
 
-/* شاشة تسجيل الدخول */
+/* شاشة تسجيل الدخول الزجاجية */
 .auth-overlay{
   position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;
   background:radial-gradient(circle at 15% 15%, rgba(21,87,255,.32), transparent 45%), radial-gradient(circle at 85% 85%, rgba(255,113,0,.22), transparent 45%), #070b14;
@@ -124,14 +124,99 @@ input,textarea,select{ outline:none; }
   background:linear-gradient(135deg,#1557ff 0%,#002ca8 100%); font-size:15px; font-weight:900;
 }
 
+/* نظام الإشعارات المدمج (Toasts) البديل للـ Alert */
+#toastContainer {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 90%;
+  max-width: 360px;
+  pointer-events: none;
+}
+.custom-toast {
+  background: rgba(14, 23, 42, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 18px;
+  padding: 13px 18px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideToast 0.3s ease;
+}
+@keyframes slideToast {
+  from { opacity: 0; transform: translateY(-15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.custom-toast.success { border-right: 4.5px solid var(--success); }
+.custom-toast.danger { border-right: 4.5px solid var(--danger); }
+.custom-toast.warning { border-right: 4.5px solid var(--warning); }
+.custom-toast.info { border-right: 4.5px solid var(--primary); }
+
 /* التطبيق الأساسي */
 .app{ width:100%; height:100%; display:none; position:relative; background:var(--bg); }
 .app.active{ display:block; }
 
-.pages{ position:absolute; inset:0; bottom:78px; overflow:hidden; }
-.page{ position:absolute; inset:0; overflow-y:auto; padding:18px 16px 30px; display:none; }
-.page.active{ display:block; animation:fadeIn 0.25s ease; }
+.pages{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  bottom:78px;
+  overflow:hidden;
+}
+
+.page{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow-y:auto;
+  padding:18px 16px 30px;
+  display:none;
+}
+
+.page.active{
+  display:block;
+  animation:fadeIn 0.25s ease;
+}
 @keyframes fadeIn { from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:none;} }
+
+/* شاشة الخريطة الكاملة بدون أي انهيار بارتفاعها */
+#ridePage{
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+
+.map-screen{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  background:#e2e8f0;
+  z-index:1;
+}
+
+#map{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:1;
+}
 
 .page-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
 .page-title{ font-size:24px; font-weight:950; }
@@ -157,10 +242,7 @@ input,textarea,select{ outline:none; }
   font-size:15px; font-weight:950; box-shadow:0 10px 25px rgba(0,0,0,.13);
 }
 
-/* =======================================================
-   قسم البنرات الإعلانية الكاملة (مثل تطبيق بلي Baly تماماً)
-   صورة كاملة مصممة تمتد بعرض الشاشة بحواف دائرية فخمة
-======================================================= */
+/* قسم البنرات الإعلانية الكاملة (ستايل بلي Baly) */
 .banners-carousel{
   display: flex;
   gap: 14px;
@@ -183,10 +265,7 @@ input,textarea,select{ outline:none; }
   border: 1px solid rgba(255, 255, 255, 0.05);
   display: flex;
   cursor: pointer;
-  transition: transform 0.2s ease;
 }
-.baly-banner-card:active { transform: scale(0.985); }
-
 .baly-banner-img {
   width: 100%;
   height: auto;
@@ -206,11 +285,6 @@ input,textarea,select{ outline:none; }
 .stat-icon{ width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:#eef3ff; font-size:17px; }
 .stat-value{ font-size:20px; font-weight:950; margin-top:10px; }
 .stat-label{ color:var(--muted); font-size:11px; margin-top:2px; }
-
-.quick-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
-.quick-item{ background:#fff; border:1px solid var(--border); border-radius:18px; padding:14px 8px; text-align:center; }
-.quick-item div:first-child{ font-size:22px; }
-.quick-item div:last-child{ font-size:11px; font-weight:850; margin-top:6px; }
 
 .active-trip-card{
   display:none; margin-top:16px; background:#fff; border:1px solid #dbe5ff; border-radius:22px; padding:16px; box-shadow:var(--shadow);
@@ -240,7 +314,6 @@ input,textarea,select{ outline:none; }
 .trip-info{ font-size:11px; color:var(--muted); }
 .trip-info b{ display:block; color:var(--text); margin-top:3px; }
 .empty-state{ text-align:center; padding:50px 20px; color:var(--muted); }
-.empty-icon{ font-size:48px; margin-bottom:12px; }
 
 /* كوداتي */
 .code-banner{
@@ -283,10 +356,6 @@ input,textarea,select{ outline:none; }
 .nav-btn.active{ color:var(--primary); }
 .nav-btn.active:before{ content:""; position:absolute; top:0; width:32px; height:3px; border-radius:0 0 5px 5px; background:var(--primary); }
 
-/* الخريطة */
-#ridePage{ padding:0; overflow:hidden; }
-.map-screen{ position:absolute; inset:0; background:#f1f5f9; }
-#map{ width:100%; height:100%; }
 .map-top{
   position:absolute; top:calc(14px + env(safe-area-inset-top)); left:14px; right:14px; z-index:800; display:flex; align-items:center; gap:9px;
 }
@@ -306,7 +375,7 @@ input,textarea,select{ outline:none; }
 .primary-btn{ width:100%; padding:15px; border-radius:16px; background:var(--gradient); color:#fff; font-size:14px; font-weight:950; box-shadow:0 10px 22px rgba(21,87,255,.22); }
 
 .booking-drawer{
-  position:absolute; left:0; right:0; bottom:0; z-index:1200; display:none; flex-direction:column; gap:11px; background:#fff;
+  position:absolute; left:0; right:0; bottom:0; z-index:9500; display:none; flex-direction:column; gap:11px; background:#fff;
   border-radius:30px 30px 0 0; padding:13px 17px calc(17px + env(safe-area-inset-bottom)); box-shadow:0 -15px 40px rgba(0,0,0,.17);
 }
 .car-option{ display:flex; align-items:center; justify-content:space-between; border:2px solid var(--border); border-radius:19px; padding:12px; cursor:pointer; }
@@ -316,24 +385,169 @@ input,textarea,select{ outline:none; }
 .promo-input-row input{ flex:1; padding:11px 14px; border:1.5px solid var(--border); border-radius:14px; font-size:12px; font-weight:700; text-transform:uppercase; }
 .promo-apply-btn{ padding:0 18px; border-radius:14px; background:#eff6ff; color:var(--primary); font-weight:900; font-size:12px; border:1px solid #bfdbfe; }
 
+/* كارت متابعة المشوار المطور */
 .live-dock{
-  position:absolute; left:0; right:0; bottom:0; z-index:1800; display:none; flex-direction:column; gap:12px; background:#fff;
-  border-radius:30px 30px 0 0; padding:18px 17px calc(17px + env(safe-area-inset-bottom)); box-shadow:0 -15px 40px rgba(0,0,0,.18);
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:10000 !important;
+  display:none;
+  flex-direction:column;
+  gap:14px;
+  background:#ffffff !important;
+  border-radius:32px 32px 0 0;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 -15px 50px rgba(0,0,0,0.22);
 }
+
 .radar{ width:62px; height:62px; margin:auto; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#edf3ff; border:3px solid var(--primary); font-size:28px; }
 
-.captain-card{ display:flex; align-items:center; gap:12px; padding:13px; background:#f8fafc; border:1px solid var(--border); border-radius:19px; }
-.captain-avatar{ width:54px; height:54px; border-radius:50%; object-fit:cover; background:#e2e8f0; border:2px solid var(--primary); }
+/* كارت الكابتن مع لوحة الأرقام وصورته الشخصية */
+.captain-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.cap-avatar-box {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+}
+
+.cap-photo {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  object-fit: cover;
+  background: #e2e8f0;
+  border: 2.5px solid var(--primary);
+  box-shadow: 0 6px 16px rgba(21, 87, 255, 0.25);
+}
+
+.cap-verified-badge {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  background: var(--success);
+  color: #fff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 950;
+  border: 2px solid #fff;
+}
+
+.cap-details-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cap-name-rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cap-name-title {
+  font-size: 16px;
+  font-weight: 950;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cap-rating-chip {
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11.5px;
+  font-weight: 950;
+  padding: 2px 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cap-car-model {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* لوحة أرقام عراقية نظامية احترافية */
+.iraqi-license-plate {
+  display: inline-flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  height: 30px;
+  width: fit-content;
+  margin-top: 3px;
+}
+
+.iraqi-license-plate .plate-country-col {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 0 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+  border-left: 1.5px solid #0f172a;
+}
+
+.iraqi-license-plate .plate-number-col {
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 950;
+  letter-spacing: 1px;
+}
 
 .comm-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .comm-btn{ padding:12px; border-radius:14px; background:#fff; border:1px solid var(--border); font-size:12px; font-weight:900; }
-.cancel-btn{ padding:12px; border-radius:14px; background:#fee2e2; color:#dc2626; font-size:12px; font-weight:900; }
+.cancel-btn{ padding:12px; border-radius:14px; background:#fee2e2; color:#dc2626; font-size:13px; font-weight:950; cursor:pointer; }
+.cancel-btn:active{ transform:scale(0.97); }
 
-.rating-overlay{ position:fixed; inset:0; z-index:999999; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(8,13,24,.72); backdrop-filter:blur(10px); }
-.rating-box{ width:100%; max-width:370px; background:#fff; border-radius:28px; padding:25px 20px; text-align:center; }
-.stars{ display:flex; justify-content:center; gap:7px; direction:ltr; margin-bottom:20px; }
-.star{ font-size:30px; filter:grayscale(1); opacity:.45; cursor:pointer; }
-.star.selected{ filter:none; opacity:1; }
+/* نافذة تأكيد الإلغاء المخصصة داخل التطبيق */
+.cancel-modal-box {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+}
 
 .chat-modal-box{ background:#0e1726; border:1px solid rgba(255,255,255,0.15); border-radius:28px; padding:20px; width:100%; max-width:390px; color:#fff; height:480px; display:flex; flex-direction:column; }
 .chat-msgs-area{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:9px; padding:10px 4px; margin:10px 0; }
@@ -345,7 +559,9 @@ input,textarea,select{ outline:none; }
 
 <body>
 
-<!-- شاشة تسجيل الدخول -->
+<div id="toastContainer"></div>
+
+<!-- شاشة تسجيل الدخول وإنشاء الحساب -->
 <div class="auth-overlay" id="authOverlay">
   <div class="auth-card">
     <div class="auth-logo"><img src="logo.png" alt="وصلني" onerror="this.outerHTML='🚕'"></div>
@@ -367,8 +583,29 @@ input,textarea,select{ outline:none; }
       <div class="field"><label>الاسم الكامل</label><input id="registerName" type="text" placeholder="الاسم الثلاثي"></div>
       <div class="field"><label>رقم الهاتف</label><input id="registerPhone" type="tel" placeholder="07XXXXXXXXX"></div>
       <div class="field"><label>كلمة السر</label><input id="registerPassword" type="password" placeholder="6 خانات أو أكثر"><button class="eye" onclick="togglePassword('registerPassword',this)">👁️</button></div>
-      <button class="auth-submit" onclick="registerCustomer()">إنشاء الحساب 🚀</button>
+      <div class="field"><label>تأكيد كلمة السر</label><input id="registerPasswordConfirm" type="password" placeholder="أعد إدخال كلمة السر"><button class="eye" onclick="togglePassword('registerPasswordConfirm',this)">👁️</button></div>
+      <button class="auth-submit" onclick="registerCustomer()">الحصول على كود التفعيل عبر تلغرام 🚀</button>
     </div>
+  </div>
+</div>
+
+<!-- نافذة إدخال رمز التحقق التلقائي (OTP) -->
+<div id="otpModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.88); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:16px;">
+  <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:28px; padding:28px 22px; width:100%; max-width:370px; text-align:center; color:#fff; box-shadow:0 30px 70px rgba(0,0,0,0.6);">
+    <div style="font-size:42px; margin-bottom:6px;">🤖</div>
+    <h3 style="font-size:18px; font-weight:900;">رمز التحقق عبر تلغرام</h3>
+    <p style="font-size:12px; color:#cbd5e1; margin:6px 0 12px; line-height:1.5;">
+      اضغط على الرابط لفتح البوت، ثم اضغط <b>Start</b> وانسخ الرمز وضعه هنا:
+    </p>
+
+    <a id="btnTelegramDirect" href="#" target="_blank" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#229ED9; color:#fff; padding:12px 16px; border-radius:14px; font-size:12.5px; font-weight:bold; text-decoration:none; margin-bottom:14px; width:100%;">
+      ✈️ فتح البوت واستلام الرمز الآن
+    </a>
+    
+    <input type="number" id="inUserOtp" placeholder="••••" maxlength="4" style="width:100%; padding:14px; text-align:center; font-size:26px; font-weight:900; letter-spacing:10px; border-radius:16px; border:2px solid #1557ff; background:rgba(255,255,255,0.1); color:#fff; outline:none; margin-bottom:14px;">
+    
+    <button class="auth-submit" style="width:100%; margin-top:0;" onclick="verifyAndFinishRegistration()">تفعيل الحساب الآن ✓</button>
+    <button style="background:none; border:none; color:#94a3b8; font-size:12px; margin-top:10px; cursor:pointer;" onclick="closeOtpModal()">إلغاء والتعديل</button>
   </div>
 </div>
 
@@ -390,21 +627,52 @@ input,textarea,select{ outline:none; }
   </div>
 </div>
 
-<!-- نافذة تقديم شكوى أو بلاغ طارئ -->
+<!-- نافذة تأكيد إلغاء الرحلة المخصصة البديلة عن confirm() -->
+<div id="cancelConfirmModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.82); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:16px;">
+  <div class="cancel-modal-box">
+    <div style="font-size:46px; margin-bottom:8px;">🛑</div>
+    <h3 style="font-size:18px; font-weight:950; color:#0f172a; margin-bottom:6px;">هل تريد إلغاء الرحلة؟</h3>
+    <p style="font-size:12.5px; color:#64748b; line-height:1.6; margin-bottom:20px;">
+      عند التأكيد سيتم سحب الطلب من رادار الكباتن وإلغاء المشوار مباشرة.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button onclick="executeCancelTripConfirmed()" style="padding:14px; border-radius:16px; background:#ef4444; color:#fff; font-size:14px; font-weight:950; box-shadow:0 8px 20px rgba(239,68,68,0.35);">
+        نعم، إلغاء المشوار الآن ✕
+      </button>
+      <button onclick="closeCancelConfirmModal()" style="padding:13px; border-radius:16px; background:#f1f5f9; color:#475569; font-size:13px; font-weight:900;">
+        تراجع وإبقاء المشوار
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تقديم شكوى أو بلاغ طارئ مع زر دعم واتساب المباشر -->
 <div id="disputeModal" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(7,11,20,0.85); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:16px;">
   <div style="background:#0e1726; border:1px solid rgba(255,255,255,0.15); border-radius:28px; padding:24px 20px; width:100%; max-width:380px; color:#fff; box-shadow:0 30px 70px rgba(0,0,0,0.7);">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
       <h3 style="font-size:16px; font-weight:900; color:#ef4444;">🚨 تقديم بلاغ للإدارة</h3>
       <button style="background:none; border:none; font-size:20px; color:#94a3b8; cursor:pointer;" onclick="closeDisputeModal()">✕</button>
     </div>
+
+    <!-- زر واتساب المباشر للإدارة للاستفسار والدعم الفوري -->
+    <div style="margin-bottom: 14px;">
+      <a href="https://wa.me/9647800000000" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px; border-radius:14px; background:#25D366; color:#fff; text-decoration:none; font-weight:950; font-size:13px; box-shadow:0 6px 20px rgba(37,211,102,0.35);">
+        <span>💬 الدعم الفني الفوري عبر واتساب</span>
+      </a>
+    </div>
+
+    <label style="font-size:11.5px; color:#cbd5e1; font-weight:bold; display:block; margin-bottom:4px;">نوع البلاغ أو المشكلة:</label>
     <select id="inDisputeType" style="width:100%; padding:11px; border-radius:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#fff; font-weight:bold; margin-bottom:12px;">
       <option value="نسيان غرض داخل المركبة">نسيان غرض داخل المركبة</option>
       <option value="طلب مبلغ إضافي عن الأجرة">طلب مبلغ إضافي عن الأجرة</option>
       <option value="سلوك غير لائق من الكابتن">سلوك غير لائق من الكابتن</option>
       <option value="أخرى / بلاغ طارئ">أخرى / بلاغ طارئ</option>
     </select>
-    <textarea id="inDisputeDetails" placeholder="اكتب ما حدث بدقة لمراجعة الإدارة..." style="width:100%; height:95px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#fff; resize:none; font-size:12.5px; margin-bottom:14px;"></textarea>
-    <button class="auth-submit" style="width:100%; margin-top:0; background:linear-gradient(135deg,#ef4444,#b91c1c);" onclick="submitCustomerDispute()">إرسال البلاغ فوراً 🚀</button>
+
+    <label style="font-size:11.5px; color:#cbd5e1; font-weight:bold; display:block; margin-bottom:4px;">تفاصيل الشكوى:</label>
+    <textarea id="inDisputeDetails" placeholder="اكتب ما حدث بدقة لمراجعة الإدارة..." style="width:100%; height:90px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#fff; resize:none; font-size:12.5px; margin-bottom:14px;"></textarea>
+
+    <button class="auth-submit" id="btnSendDispute" style="width:100%; margin-top:0; background:linear-gradient(135deg,#ef4444,#b91c1c);" onclick="submitCustomerDispute()">إرسال البلاغ فوراً 🚀</button>
   </div>
 </div>
 
@@ -428,7 +696,7 @@ input,textarea,select{ outline:none; }
         <button class="main-ride-btn" onclick="openRidePage()">🚕 اطلب تكسي الآن</button>
       </div>
 
-      <!-- قسم البنرات الإعلانية الكاملة (مثل تطبيق بلي Baly - صور كاملة بدون أي كتابة مبرمجة فوقها) -->
+      <!-- قسم البنرات الإعلانية الكاملة -->
       <div class="banners-carousel" id="balyBannersContainer">
         <div class="baly-banner-card">
           <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=900&auto=format&fit=crop" class="baly-banner-img" alt="عرض مشاوير وصلني">
@@ -472,7 +740,7 @@ input,textarea,select{ outline:none; }
       <div class="map-screen">
         <div id="map"></div>
 
-        <div class="map-top">
+        <div class="map-top" id="mapTopBar">
           <button class="map-back" onclick="handleMapBack()">→</button>
           <div class="map-location-box">
             <div class="map-step" id="mapStep">الخطوة 1 من 2</div>
@@ -525,7 +793,7 @@ input,textarea,select{ outline:none; }
           <button class="primary-btn" id="requestRideBtn" onclick="publishTrip()">طلب توفير 🚕</button>
         </div>
 
-        <!-- التتبع المباشر للطلب -->
+        <!-- التتبع المباشر للطلب مع كارت الكابتن وزر الإلغاء المصحح -->
         <div class="live-dock" id="liveDock">
           <div class="searching" id="searchingSection">
             <div class="radar">🚕</div>
@@ -533,20 +801,42 @@ input,textarea,select{ outline:none; }
             <p style="font-size:11px; color:var(--muted); margin-top:4px;">طلبك ظاهر الآن للكباتن المتصلين بالقرب منك</p>
           </div>
 
-          <div class="matched" id="matchedSection" style="display:none; flex-direction:column; gap:11px;">
+          <div class="matched" id="matchedSection" style="display:none; flex-direction:column; gap:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
-                <small style="color:var(--muted); font-size:10px;">حالة المشوار</small>
-                <h3 id="liveStatusTitle" style="color:var(--primary); font-size:15px; font-weight:950;">الكابتن في الطريق إليك 🚕</h3>
+                <small style="color:var(--muted); font-size:11px; font-weight:bold;">حالة المشوار</small>
+                <h3 id="liveStatusTitle" style="color:var(--primary); font-size:16px; font-weight:950;">الكابتن قادم لموقعك 🚕</h3>
               </div>
-              <div class="live-fare" id="liveFare" style="background:#edf3ff; color:var(--primary); padding:7px 12px; border-radius:12px; font-weight:950;">0 د.ع</div>
+              <div class="live-fare" id="liveFare" style="background:#edf3ff; color:var(--primary); padding:7px 14px; border-radius:14px; font-weight:950; font-size:15px;">0 د.ع</div>
             </div>
 
-            <div class="captain-card">
-              <img id="captainAvatar" class="captain-avatar" src="logo.png" alt="الكابتن" onerror="this.src='logo.png'">
-              <div>
-                <div class="captain-name" id="captainName" style="font-size:14px; font-weight:950;">كابتن معتمد</div>
-                <div class="captain-car" id="captainCar" style="color:var(--muted); font-size:11px; margin-top:2px;">مركبة حديثة</div>
+            <!-- كارت الكابتن المصمم بنظام احترافي -->
+            <div class="captain-profile-card">
+              <div class="cap-details-col">
+                <div class="cap-name-rating-row">
+                  <h3 id="captainName" class="cap-name-title">كابتن معتمد</h3>
+                  <span class="cap-rating-chip">⭐ <span id="captainRating">5.0</span></span>
+                </div>
+                
+                <div class="cap-car-model">
+                  <span>🚗</span>
+                  <b id="captainCar">هيونداي النترا</b>
+                </div>
+
+                <!-- لوحة أرقام عراقية نظامية -->
+                <div class="iraqi-license-plate">
+                  <div class="plate-country-col">
+                    <span>العراق</span>
+                    <span style="font-size: 7px;">IRAQ</span>
+                  </div>
+                  <div class="plate-number-col" id="captainPlate">بغداد 12345</div>
+                </div>
+              </div>
+
+              <!-- صورة الكابتن الشخصية وشارة التحقق -->
+              <div class="cap-avatar-box">
+                <img id="captainAvatar" class="cap-photo" src="logo.png" alt="صورة الكابتن" onerror="this.src='logo.png'">
+                <div class="cap-verified-badge">✓</div>
               </div>
             </div>
 
@@ -557,8 +847,9 @@ input,textarea,select{ outline:none; }
           </div>
 
           <div style="display:flex; gap:8px;">
-            <button class="cancel-btn" style="flex:2;" id="cancelTripBtn" onclick="cancelTrip()">إلغاء الرحلة</button>
-            <button class="report-btn" style="flex:1;" onclick="openDisputeModal()">🚨 بلاغ</button>
+            <!-- زر إلغاء الرحلة المطور الخالي من مشاكل المتصفح -->
+            <button class="cancel-btn" style="flex:2;" id="cancelTripBtn" onclick="openCancelConfirmModal()">إلغاء الرحلة</button>
+            <button class="comm-btn" style="flex:1; background:#fef3c7; color:#d97706;" onclick="openDisputeModal()">🚨 بلاغ</button>
           </div>
         </div>
       </div>
@@ -632,7 +923,7 @@ input,textarea,select{ outline:none; }
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, doc, onSnapshot, updateDoc, setDoc, getDoc, getDocs, query, where, serverTimestamp, runTransaction
+  getFirestore, collection, addDoc, doc, onSnapshot, updateDoc, setDoc, getDoc, getDocs, query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -648,13 +939,66 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+const TELEGRAM_BOT_USERNAME = "Skjs72_bot";
 const hqLocation = { lat: 31.0450, lng: 46.2570 };
 let currentCoverageRadiusKm = 25;
 let adminBasePrice = 1500;
 let adminPricePerKm = 500;
 
-const map = L.map("map",{ zoomControl:false }).setView([hqLocation.lat, hqLocation.lng], 14);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+// نظام التنبيهات المخصص (In-App Toast)
+function showToast(msg, type = "info") {
+  const container = document.getElementById("toastContainer");
+  const el = document.createElement("div");
+  el.className = `custom-toast ${type}`;
+  el.innerText = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.remove(); }, 3400);
+}
+
+// دبابيس ثلاثية الأبعاد احترافية لنقطة الانطلاق ونقطة الوصول
+function createPickupPin() {
+  return L.divIcon({
+    className: "",
+    html: `
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;width:44px;height:64px;">
+        <div style="position:absolute;bottom:42px;white-space:nowrap;background:linear-gradient(135deg,#ff7100,#ea580c);color:#fff;padding:4px 11px;border-radius:12px;font-size:11px;font-weight:950;box-shadow:0 6px 18px rgba(234,88,12,0.45);display:flex;align-items:center;gap:4px;border:1.5px solid #fff;">
+          <span>📍</span><span>نقطة الانطلاق</span>
+        </div>
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,#ff7100,#c2410c);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 8px 22px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;">
+          <div style="width:12px;height:12px;background:#fff;border-radius:50%;"></div>
+        </div>
+      </div>
+    `,
+    iconSize: [44, 64],
+    iconAnchor: [22, 64]
+  });
+}
+
+function createDropoffPin() {
+  return L.divIcon({
+    className: "",
+    html: `
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;width:44px;height:64px;">
+        <div style="position:absolute;bottom:42px;white-space:nowrap;background:linear-gradient(135deg,#1557ff,#0038c9);color:#fff;padding:4px 11px;border-radius:12px;font-size:11px;font-weight:950;box-shadow:0 6px 18px rgba(21,87,255,0.45);display:flex;align-items:center;gap:4px;border:1.5px solid #fff;">
+          <span>🏁</span><span>وجهة الوصول</span>
+        </div>
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,#1557ff,#002ca8);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 8px 22px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;">
+          <div style="width:12px;height:12px;background:#fff;border-radius:50%;"></div>
+        </div>
+      </div>
+    `,
+    iconSize: [44, 64],
+    iconAnchor: [22, 64]
+  });
+}
+
+// تهيئة الخريطة
+const map = L.map("map", { zoomControl: false }).setView([hqLocation.lat, hqLocation.lng], 14);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { 
+  maxZoom: 19,
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
 const customerLayers = L.layerGroup().addTo(map);
 function wipeMap(){ customerLayers.clearLayers(); }
 
@@ -664,9 +1008,13 @@ let distanceKilometers = 0, durationMinutes = 0;
 window.fareEconomy = 1500; window.farePlus = 2000;
 let appliedDiscountPercentage = 0, appliedPromoCodeName = null;
 let currentCategory = "توفير", liveTripDocId = null;
-let captainPhoneNumber = "", tripUnsubscribe = null, tripsUnsubscribe = null, promoUnsubscribe = null, bannersUnsubscribe = null, chatUnsubscribe = null;
+let captainPhoneNumber = "", tripUnsubscribe = null, promoUnsubscribe = null, bannersUnsubscribe = null, chatUnsubscribe = null;
 
-// الاستماع اللحظي للأسعار من لوحة الإدارة
+let generatedOtp = null;
+let otpExpiryTime = 0;
+let pendingRegistrationData = null;
+
+// الاستماع اللحظي للأسعار
 onSnapshot(doc(db, "settings", "pricing_and_rules"), snap => {
   if (snap.exists()) {
     const d = snap.data();
@@ -677,7 +1025,7 @@ onSnapshot(doc(db, "settings", "pricing_and_rules"), snap => {
   }
 });
 
-// الاستماع المباشر للبنرات الإعلانية الكاملة (مثل بلي)
+// الاستماع للبنرات الإعلانية
 function listenToBalyBanners() {
   if (bannersUnsubscribe) bannersUnsubscribe();
   bannersUnsubscribe = onSnapshot(collection(db, "banners"), snap => {
@@ -714,6 +1062,10 @@ window.addEventListener("load", () => {
   openApplication();
 });
 
+window.addEventListener("resize", () => {
+  if(map) map.invalidateSize();
+});
+
 function openApplication(){
   document.getElementById("authOverlay").style.display="none";
   document.getElementById("app").classList.add("active");
@@ -745,30 +1097,123 @@ window.togglePassword = (id, btn) => {
 window.loginCustomer = async () => {
   const phone = document.getElementById("loginPhone").value.trim();
   const pass = document.getElementById("loginPassword").value.trim();
-  if(!phone || !pass) return alert("يرجى إدخال رقم الهاتف وكلمة السر.");
-  const snap = await getDoc(doc(db,"users",phone));
-  if(snap.exists() && snap.data().password === pass){
-    activeUser = snap.data();
-    localStorage.setItem("customer_auth_session", JSON.stringify(activeUser));
-    openApplication();
-  }else{ alert("بيانات الدخول غير صحيحة."); }
+  if(!phone || !pass) return showToast("يرجى إدخال رقم الهاتف وكلمة السر", "warning");
+  
+  try {
+    const snap = await getDoc(doc(db,"users",phone));
+    if(snap.exists() && snap.data().password === pass){
+      activeUser = snap.data();
+      localStorage.setItem("customer_auth_session", JSON.stringify(activeUser));
+      openApplication();
+      showToast("أهلاً بك مجدداً ⚡", "success");
+    } else {
+      showToast("بيانات الدخول غير صحيحة", "danger");
+    }
+  } catch (e) {
+    showToast("خطأ في الاتصال: " + e.message, "danger");
+  }
 };
 
 window.registerCustomer = async () => {
   const name = document.getElementById("registerName").value.trim();
   const phone = document.getElementById("registerPhone").value.trim();
   const pass = document.getElementById("registerPassword").value.trim();
-  if(!name || !phone || !pass) return alert("يرجى ملء جميع الحقول.");
-  const rec = { name, phone, password: pass, createdAt: serverTimestamp(), totalTrips: 0, totalKm: 0, totalHours: 0 };
-  await setDoc(doc(db,"users",phone), rec);
-  activeUser = rec;
-  localStorage.setItem("customer_auth_session", JSON.stringify(activeUser));
-  openApplication();
+  const confirmPass = document.getElementById("registerPasswordConfirm").value.trim();
+
+  if(!name || !phone || !pass || !confirmPass){
+    showToast("يرجى ملء جميع الحقول المطلوبة", "warning");
+    return;
+  }
+  if(pass.length < 6){
+    showToast("كلمة السر يجب أن تكون 6 خانات أو أكثر", "warning");
+    return;
+  }
+  if(pass !== confirmPass){
+    showToast("كلمتا السر غير متطابقتين!", "danger");
+    return;
+  }
+
+  try{
+    const oldUser = await getDoc(doc(db,"users",phone));
+    if(oldUser.exists()){
+      showToast("هذا الرقم مسجل مسبقاً، سجل دخولك مباشرة", "info");
+      toggleAuth("login");
+      return;
+    }
+
+    generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    otpExpiryTime = Date.now() + (5 * 60 * 1000);
+
+    pendingRegistrationData = {
+      name, phone, password: pass,
+      status: "active",
+      rating: 5.0,
+      ratingCount: 1,
+      createdAt: serverTimestamp(),
+      totalTrips: 0,
+      totalKm: 0,
+      totalHours: 0
+    };
+
+    const webLink = `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${generatedOtp}`;
+    const appLink = `tg://resolve?domain=${TELEGRAM_BOT_USERNAME}&start=${generatedOtp}`;
+
+    const directBtn = document.getElementById("btnTelegramDirect");
+    if(directBtn) directBtn.href = webLink;
+
+    document.getElementById("otpModal").style.display = "flex";
+    window.location.assign(appLink);
+
+    setTimeout(() => {
+      window.location.assign(webLink);
+    }, 450);
+
+  }catch(error){
+    showToast("فشل بدء التحقق: " + error.message, "danger");
+  }
+};
+
+window.verifyAndFinishRegistration = async function(){
+  const enteredCode = document.getElementById("inUserOtp").value.trim();
+
+  if(!enteredCode){
+    showToast("يرجى إدخال رمز التحقق المستلم من البوت", "warning");
+    return;
+  }
+  if(Date.now() > otpExpiryTime){
+    showToast("انتهت صلاحية هذا الرمز! يرجى إعادة المحاولة", "danger");
+    closeOtpModal();
+    return;
+  }
+  if(enteredCode !== generatedOtp){
+    showToast("رمز التحقق غير صحيح، تأكد من نسخه من البوت", "danger");
+    return;
+  }
+
+  try{
+    await setDoc(doc(db,"users",pendingRegistrationData.phone), pendingRegistrationData);
+    activeUser = pendingRegistrationData;
+    localStorage.setItem("customer_auth_session", JSON.stringify(activeUser));
+
+    closeOtpModal();
+    openApplication();
+    showToast("تم تفعيل حسابك بنجاح! مرحباً بك 🎉", "success");
+  }catch(error){
+    showToast("حدث خطأ أثناء حفظ الحساب: " + error.message, "danger");
+  }
+};
+
+window.closeOtpModal = function(){
+  document.getElementById("otpModal").style.display = "none";
+  document.getElementById("inUserOtp").value = "";
+  generatedOtp = null;
 };
 
 window.openRidePage = () => {
   switchPage("ride");
-  setTimeout(() => map.invalidateSize(), 150);
+  setTimeout(() => { map.invalidateSize(); }, 60);
+  setTimeout(() => { map.invalidateSize(); }, 250);
+  setTimeout(() => { map.invalidateSize(); }, 500);
 };
 
 window.switchPage = (p) => {
@@ -778,6 +1223,10 @@ window.switchPage = (p) => {
   const nav = document.getElementById("nav" + p.charAt(0).toUpperCase() + p.slice(1));
   if(nav) nav.classList.add("active");
   if(p === "trips") loadCustomerTrips();
+  if(p === "ride") {
+    setTimeout(() => { map.invalidateSize(); }, 60);
+    setTimeout(() => { map.invalidateSize(); }, 250);
+  }
 };
 
 window.advanceRideStep = async () => {
@@ -790,13 +1239,13 @@ window.advanceRideStep = async () => {
     document.getElementById("mapStep").innerText = "الخطوة 2 من 2";
     document.getElementById("mapConfirmBtn").innerText = "تأكيد نقطة الوجهة ←";
     wipeMap();
-    L.circleMarker([c.lat, c.lng], { color: "#ff7100", radius: 8 }).addTo(customerLayers);
+    L.marker([c.lat, c.lng], { icon: createPickupPin() }).addTo(customerLayers);
   } else if(stage === 2){
     dropoffCoords = { lat: c.lat, lng: c.lng };
     stage = 3;
     document.getElementById("centerPin").style.display = "none";
     document.getElementById("mapBottom").style.display = "none";
-    L.circleMarker([c.lat, c.lng], { color: "#1557ff", radius: 8 }).addTo(customerLayers);
+    L.marker([c.lat, c.lng], { icon: createDropoffPin() }).addTo(customerLayers);
     await calculateRoute();
   }
 };
@@ -811,6 +1260,11 @@ async function calculateRoute(){
       durationMinutes = Math.ceil(r.duration / 60);
       document.getElementById("drawerDistance").innerText = distanceKilometers + " كم";
       document.getElementById("drawerDuration").innerText = durationMinutes + " دقيقة";
+      
+      wipeMap();
+      L.marker([pickupCoords.lat, pickupCoords.lng], { icon: createPickupPin() }).addTo(customerLayers);
+      L.marker([dropoffCoords.lat, dropoffCoords.lng], { icon: createDropoffPin() }).addTo(customerLayers);
+      
       const line = L.polyline(r.geometry.coordinates.map(c => [c[1], c[0]]), { color:"#1557ff", weight:6 }).addTo(customerLayers);
       map.fitBounds(line.getBounds(), { padding:[60,60] });
     } else { distanceKilometers = 3.5; }
@@ -843,13 +1297,12 @@ window.selectCategory = (cat, el) => {
   document.getElementById("requestRideBtn").innerText = `طلب ${cat} 🚕`;
 };
 
-// تطبيق كود الخصم والتحقق من انتهاء الصلاحية
 window.applyPromoCode = async () => {
   const inp = document.getElementById("inApplyPromoCode");
   const fb = document.getElementById("promoFeedback");
   const code = inp.value.trim().toUpperCase();
 
-  if(!code) { alert("اكتب رمز الكود"); return; }
+  if(!code) { showToast("اكتب رمز الكود أولاً", "warning"); return; }
 
   try{
     const snap = await getDoc(doc(db, "promo_codes", code));
@@ -860,7 +1313,6 @@ window.applyPromoCode = async () => {
     }
 
     const promo = snap.data();
-
     if (promo.expiryDate) {
       const expiry = new Date(promo.expiryDate);
       expiry.setHours(23, 59, 59, 999);
@@ -883,7 +1335,8 @@ window.applyPromoCode = async () => {
 
     fb.style.display = "block"; fb.style.color = "#059669";
     fb.innerText = `✓ تم تطبيق خصم ${appliedDiscountPercentage}% بنجاح!`;
-  }catch(err){ alert("تعذر فحص الكود: " + err.message); }
+    showToast(`✓ تم تفعيل كود الخصم بنجاح (${appliedDiscountPercentage}%)`, "success");
+  }catch(err){ showToast("تعذر فحص الكود: " + err.message, "danger"); }
 };
 
 window.cancelSelectionAndRedraw = () => {
@@ -900,6 +1353,7 @@ window.cancelSelectionAndRedraw = () => {
   document.getElementById("mapAddress").innerText = "حدد نقطة الانطلاق";
   document.getElementById("centerPinLabel").innerText = "حدد الانطلاق";
   document.getElementById("mapConfirmBtn").innerText = "تأكيد نقطة الانطلاق ←";
+  document.getElementById("mapTopBar").style.display = "flex";
 };
 
 window.handleMapBack = () => {
@@ -921,42 +1375,122 @@ window.publishTrip = async () => {
   liveTripDocId = ref.id;
 
   document.getElementById("bookingDrawer").style.display = "none";
+  document.getElementById("mapTopBar").style.display = "none";
   document.getElementById("liveDock").style.display = "flex";
   document.getElementById("searchingSection").style.display = "block";
   document.getElementById("matchedSection").style.display = "none";
 
-  onSnapshot(doc(db,"trips",ref.id), snap => {
+  listenToTrip(ref.id);
+};
+
+function listenToTrip(tripId){
+  if(tripUnsubscribe) tripUnsubscribe();
+  tripUnsubscribe = onSnapshot(doc(db,"trips",tripId), async snap => {
     if(!snap.exists()) return;
     const t = snap.data();
+
     if(["accepted","arrived","on_way"].includes(t.status)){
       document.getElementById("searchingSection").style.display = "none";
       document.getElementById("matchedSection").style.display = "flex";
       document.getElementById("liveStatusTitle").innerText = t.status === "arrived" ? "الكابتن وصل وبانتظارك 📍" : "الكابتن قادم لموقعك 🚕";
       document.getElementById("liveFare").innerText = (t.fare||0).toLocaleString() + " د.ع";
+      
       document.getElementById("captainName").innerText = t.captainName || "كابتن معتمد";
-      document.getElementById("captainCar").innerText = t.captainCar || "";
+      document.getElementById("captainCar").innerText = t.captainCar || "مركبة حديثة";
+      if (t.captainPlate) {
+        document.getElementById("captainPlate").innerText = t.captainPlate;
+      }
       captainPhoneNumber = t.captainPhone || "";
+
+      if (t.captainPhone) {
+        try {
+          const capDoc = await getDoc(doc(db, "captains", t.captainPhone));
+          if (capDoc.exists()) {
+            const cd = capDoc.data();
+            const avatar = cd.avatarUrl || (cd.docs && cd.docs.avatar);
+            if (avatar && avatar.length > 30) {
+              document.getElementById("captainAvatar").src = avatar;
+            }
+            if (cd.carPlate) {
+              document.getElementById("captainPlate").innerText = cd.carPlate;
+            }
+            if (cd.carModel) {
+              document.getElementById("captainCar").innerText = cd.carModel;
+            }
+            if (cd.rating) {
+              document.getElementById("captainRating").innerText = Number(cd.rating).toFixed(1);
+            }
+          }
+        } catch(e){}
+      }
     }
+
     if(t.status === "completed"){
-      alert("🎉 حمدلله على السلامة! شكراً لاختيارك وصلني بطريقك.");
+      showToast("🎉 حمدلله على السلامة! شكراً لاختيارك وصلني بطريقك", "success");
       cancelSelectionAndRedraw();
       document.getElementById("liveDock").style.display = "none";
       switchPage("home");
       loadCustomerStats();
     }
     if(t.status === "cancelled"){
-      alert("تم إلغاء الرحلة.");
+      showToast("تم إلغاء الرحلة", "info");
       cancelSelectionAndRedraw();
       document.getElementById("liveDock").style.display = "none";
     }
   });
+}
+
+// =========================================================================
+// نافذة تأكيد إلغاء الرحلة المخصصة الآمنة
+// =========================================================================
+window.openCancelConfirmModal = () => {
+  document.getElementById("cancelConfirmModal").style.display = "flex";
 };
 
-window.cancelTrip = async () => {
-  if(liveTripDocId && confirm("هل أنت متأكد من إلغاء الرحلة؟")){
-    await updateDoc(doc(db,"trips",liveTripDocId),{ status:"cancelled", cancelledBy:"customer", cancelReason:"إلغاء من قبل الزبون" });
+window.closeCancelConfirmModal = () => {
+  document.getElementById("cancelConfirmModal").style.display = "none";
+};
+
+window.executeCancelTripConfirmed = async () => {
+  closeCancelConfirmModal();
+
+  try {
+    const btn = document.getElementById("cancelTripBtn");
+    if(btn) { btn.disabled = true; btn.innerText = "جاري الإلغاء..."; }
+
+    // إلغاء كل الرحلات العالقة للزبون في آن واحد لضمان عدم بقاء أي رحلة معلقة
+    if(activeUser?.phone) {
+      const q = query(collection(db, "trips"), where("userId", "==", activeUser.phone));
+      const snap = await getDocs(q);
+      const updates = [];
+      snap.forEach(d => {
+        const t = d.data();
+        if (["searching", "accepted", "arrived", "on_way"].includes(t.status)) {
+          updates.push(updateDoc(doc(db, "trips", d.id), {
+            status: "cancelled",
+            cancelledBy: "customer",
+            cancelReason: "إلغاء من قبل الزبون",
+            cancelledAt: serverTimestamp()
+          }));
+        }
+      });
+      await Promise.all(updates);
+    } else if(liveTripDocId) {
+      await updateDoc(doc(db, "trips", liveTripDocId), {
+        status: "cancelled",
+        cancelledBy: "customer",
+        cancelReason: "إلغاء من قبل الزبون",
+        cancelledAt: serverTimestamp()
+      });
+    }
+
+    liveTripDocId = null;
     cancelSelectionAndRedraw();
     document.getElementById("liveDock").style.display = "none";
+    if(btn) { btn.disabled = false; btn.innerText = "إلغاء الرحلة"; }
+    showToast("تم إلغاء الرحلة بنجاح ✓", "info");
+  } catch (e) {
+    showToast("تعذر إلغاء الرحلة: " + e.message, "danger");
   }
 };
 
@@ -1055,22 +1589,86 @@ function listenForCustomerActiveTrips(){
       document.getElementById("homeActiveRoute").innerText = `${active.pickup?.address||"الانطلاق"} ← ${active.dropoff?.address||"الوجهة"}`;
       document.getElementById("homeActiveFare").innerText = (active.fare||0).toLocaleString() + " د.ع";
       liveTripDocId = active.id;
-    }else{ card.classList.remove("show"); }
+      
+      listenToTrip(active.id);
+      document.getElementById("bookingDrawer").style.display = "none";
+      document.getElementById("centerPin").style.display = "none";
+      document.getElementById("mapBottom").style.display = "none";
+      document.getElementById("mapTopBar").style.display = "none";
+      document.getElementById("liveDock").style.display = "flex";
+      if(active.status === "searching"){
+        document.getElementById("searchingSection").style.display = "block";
+        document.getElementById("matchedSection").style.display = "none";
+      } else {
+        document.getElementById("searchingSection").style.display = "none";
+        document.getElementById("matchedSection").style.display = "flex";
+      }
+    }else{ 
+      card.classList.remove("show");
+      document.getElementById("liveDock").style.display = "none";
+      document.getElementById("mapTopBar").style.display = "flex";
+      liveTripDocId = null;
+    }
   });
 }
 
+// نافذة تقديم البلاغات مع الإرسال الآمن للإدارة
 window.openDisputeModal = () => document.getElementById("disputeModal").style.display = "flex";
-window.closeDisputeModal = () => document.getElementById("disputeModal").style.display = "none";
+window.closeDisputeModal = () => {
+  document.getElementById("disputeModal").style.display = "none";
+  document.getElementById("inDisputeDetails").value = "";
+};
+
 window.submitCustomerDispute = async () => {
   const t = document.getElementById("inDisputeType").value;
   const d = document.getElementById("inDisputeDetails").value.trim();
-  if(!d) return alert("يرجى كتابة التفاصيل.");
-  await addDoc(collection(db,"disputes"),{ reporterName:activeUser.name, reporterPhone:activeUser.phone, issueType:t, details:d, createdAt:serverTimestamp() });
-  closeDisputeModal();
-  alert("تم إرسال البلاغ للإدارة.");
+  const btn = document.getElementById("btnSendDispute");
+
+  if(!d) {
+    showToast("يرجى كتابة تفاصيل الشكوى أولاً", "warning");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "جاري الإرسال...";
+
+  try {
+    await addDoc(collection(db, "disputes"), {
+      reporterName: activeUser?.name || "الزبون",
+      reporterPhone: activeUser?.phone || "07XXXXXXXXX",
+      reporterRole: "customer",
+      issueType: t,
+      details: d,
+      tripId: liveTripDocId || "خارج مشوار نشط",
+      accusedName: document.getElementById("captainName")?.innerText || "غير محدد",
+      accusedPhone: captainPhoneNumber || "غير متوفر",
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    closeDisputeModal();
+    showToast("🚨 تم إرسال البلاغ لغرفة العمليات بنجاح وسيتم متابعته", "success");
+  } catch (err) {
+    showToast("تعذر إرسال البلاغ: " + err.message, "danger");
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "إرسال البلاغ فوراً 🚀";
+  }
 };
 
 window.logoutCustomer = () => { localStorage.removeItem("customer_auth_session"); location.reload(); };
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      self.addEventListener('install', e => self.skipWaiting());
+      self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+      self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+  }
 </script>
 </body>
 </html>
